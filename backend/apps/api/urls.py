@@ -47,6 +47,8 @@ urlpatterns = [
     path("trainer/classes/<int:pk>/<str:date>/", t.class_occurrence),
     path("trainer/choices/", t.choices),
     path("trainer/exercises/", t.exercise_create),
+    path("trainer/exercises/<int:pk>/media/", t.exercise_media_add),
+    path("trainer/exercises/<int:pk>/media/<int:media_id>/", t.exercise_media_delete),
     path("trainer/sessions/<int:pk>/feedback/", t.session_feedback),
     path("routines/", t.routines),
     path("routines/<int:pk>/", t.routine_detail),

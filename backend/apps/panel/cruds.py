@@ -219,6 +219,15 @@ class CampaignCrud(Crud):
         return reverse("panel:campaign_run", args=[obj.pk])
 
 
+def _media_link(o):
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    n = o.media.count() + bool(o.image) + bool(o.video_url)
+    return format_html('<a class="btn sm" href="{}"><svg><use href="#i-play"/></svg>{}</a>',
+                       reverse("panel:exercise_media", args=[o.pk]), f"{n} cargados" if n else "Agregar")
+
+
 class ExerciseCrud(Crud):
     perm = "exercises"
     model = Exercise
@@ -226,7 +235,8 @@ class ExerciseCrud(Crud):
     fields = ["name", "muscle_group", "secondary_muscles", "equipment", "tracking", "instructions", "video_url",
               "image", "is_active"]
     columns = [("Ejercicio", "name"), ("Grupo", "muscle_group"), ("Equipamiento", "equipment"),
-               ("Registro", "tracking"), ("Video", lambda o: bool(o.video_url)), ("Activo", "is_active")]
+               ("Registro", "tracking"), ("Fotos y videos", lambda o: _media_link(o)), ("Activo", "is_active")]
+    help_text = "Sumá fotos y videos a cada ejercicio (columna «Fotos y videos») para que los alumnos vean la técnica."
     search_fields = ["name", "secondary_muscles"]
     filters = ["muscle_group", "equipment", "is_active"]
     per_page = 50

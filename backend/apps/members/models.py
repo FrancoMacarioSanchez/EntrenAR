@@ -143,3 +143,60 @@ class MemberNote(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class SignupRequest(models.Model):
+    """Solicitud de alta que completa un futuro alumno en la web (/alta/). Recepción la acepta o la rechaza.
+
+    Al aceptarla se crea el socio (o se usa el existente con ese DNI), su acceso a la app y la membresía del plan
+    elegido con su primer cargo pendiente. Ver apps/members/signup.py.
+    """
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        ACCEPTED = "accepted", "Aceptada"
+        REJECTED = "rejected", "Rechazada"
+
+    first_name = models.CharField("nombre", max_length=80)
+    last_name = models.CharField("apellido", max_length=80)
+    dni = models.CharField("DNI", max_length=12)
+    email = models.EmailField("email")
+    phone = models.CharField("teléfono / WhatsApp", max_length=40)
+    birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)
+    sex = models.CharField("sexo biológico", max_length=1, choices=Member.Sex.choices, default=Member.Sex.MALE,
+                           help_text="Se usa para las fórmulas de composición corporal.")
+    goal = models.CharField("objetivo", max_length=20, choices=Member.Goal.choices, default=Member.Goal.HEALTH)
+    plan = models.ForeignKey("memberships.Plan", null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="signup_requests", verbose_name="plan elegido")
+    start_date = models.DateField("quiere empezar el", null=True, blank=True)
+    medical_notes = models.TextField("lesiones u observaciones médicas", blank=True)
+    emergency_name = models.CharField("contacto de emergencia", max_length=120, blank=True)
+    emergency_phone = models.CharField("teléfono de emergencia", max_length=40, blank=True)
+    message = models.TextField("comentarios", blank=True)
+    accepted_terms = models.BooleanField("aceptó los términos", default=False)
+
+    status = models.CharField("estado", max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    reject_reason = models.CharField("motivo del rechazo", max_length=200, blank=True)
+    member = models.ForeignKey(Member, null=True, blank=True, on_delete=models.SET_NULL, related_name="signup_requests",
+                               verbose_name="socio creado")
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+", verbose_name="revisada por")
+    reviewed_at = models.DateTimeField("revisada el", null=True, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField("recibida el", auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        verbose_name = "solicitud de alta"
+        verbose_name_plural = "solicitudes de alta"
+
+    def __str__(self):
+        return f"{self.full_name} ({self.get_status_display()})"
+
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def existing_member(self):
+        """Socio que ya existe con ese DNI (por ejemplo, alguien que vuelve)."""
+        return Member.objects.filter(dni=self.dni).first() if self.dni else None

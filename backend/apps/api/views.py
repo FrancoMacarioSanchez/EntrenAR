@@ -335,7 +335,7 @@ def my_exercise_history(request, pk):
 
 @api_view(["GET"])
 def exercises(request):
-    qs = Exercise.objects.filter(is_active=True)
+    qs = Exercise.objects.filter(is_active=True).prefetch_related("media")
     return Response({"results": [J.exercise_json(request, e) for e in qs]})
 
 

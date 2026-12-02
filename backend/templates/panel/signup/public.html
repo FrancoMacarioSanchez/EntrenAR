@@ -1,0 +1,63 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedí tu alta · {{ gym_settings.display_name }}</title>
+<link rel="stylesheet" href="{% static 'panel/panel.css' %}">
+{% include "panel/_auth_head.html" %}</head>
+<body>
+{% include "panel/_icons.html" %}
+<div class="auth tema alta" style="{{ tema_css }}">
+  {% include "panel/_auth_art.html" with titulo=tema.titulo_app_final bajada="Sumate al gimnasio: completá tus datos, elegí tu plan y recepción te confirma el alta." %}
+  <div class="auth-form">
+    {% if cerrado %}
+    <div class="card stack">
+      <h2>Las altas online están cerradas</h2>
+      <p class="muted">Acercate a recepción{% if gym_settings.phone %} o llamanos al {{ gym_settings.phone }}{% endif %} y te ayudamos.</p>
+      <a class="btn" href="/app/">Volver</a>
+    </div>
+    {% elif enviada %}
+    <div class="card stack alta-ok">
+      <div class="alta-check"><svg><use href="#i-check"/></svg></div>
+      <h2>¡Listo, {{ enviada.first_name }}!</h2>
+      <p class="muted">Recibimos tu solicitud{% if enviada.plan %} para el plan <b>{{ enviada.plan.name }}</b>{% endif %}. Recepción la revisa y te avisamos a <b>{{ enviada.email }}</b>.</p>
+      <p class="muted">Cuando esté aprobada, entrá a la app con tu DNI como usuario y contraseña.</p>
+      <a class="btn primary lg" href="/app/" style="width:100%">Ir a la app</a>
+    </div>
+    {% else %}
+    <form method="post" class="card stack alta-form" novalidate>{% csrf_token %}
+      <div><h2>Pedí tu alta</h2><p class="muted" style="margin-top:4px">{{ gym_settings.signup_message }}</p></div>
+      {% if form.non_field_errors %}<div class="alert bad">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="trampa" aria-hidden="true">{{ form.website }}</div>
+      <fieldset><legend>Tus datos</legend>
+        <div class="alta-grid">
+          {% with field=form.first_name %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.last_name %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.dni %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.birth_date %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.email %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.phone %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.sex %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.goal %}{% include "panel/_field.html" %}{% endwith %}
+        </div>
+      </fieldset>
+      <fieldset><legend>Tu plan</legend>
+        <div class="alta-grid">
+          {% with field=form.plan %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.start_date %}{% include "panel/_field.html" %}{% endwith %}
+        </div>
+      </fieldset>
+      <fieldset><legend>Salud y emergencias</legend>
+        <div class="alta-grid">
+          {% with field=form.medical_notes %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.emergency_name %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.emergency_phone %}{% include "panel/_field.html" %}{% endwith %}
+          {% with field=form.message %}{% include "panel/_field.html" %}{% endwith %}
+        </div>
+      </fieldset>
+      {% with field=form.accepted_terms %}{% include "panel/_field.html" %}{% endwith %}
+      <button class="btn primary lg" style="width:100%">Enviar solicitud</button>
+      <p class="muted center" style="margin:0">¿Ya sos socio? <a href="/app/" style="color:var(--login-btn, var(--brand));font-weight:700">Ingresá a la app</a></p>
+    </form>
+    {% endif %}
+  </div>
+</div>
+</body></html>

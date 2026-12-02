@@ -1,0 +1,64 @@
+{% extends "panel/base.html" %}{% load panel_tags %}
+{% block title %}Solicitud de {{ s.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ s.full_name }}</h1><p>Solicitud recibida el {{ s.created_at|date:"d/m/Y \a \l\a\s H:i" }} ·
+    {% if s.status == 'pending' %}<span class="badge warn">Pendiente</span>{% elif s.status == 'accepted' %}<span class="badge ok">Aceptada</span>{% else %}<span class="badge bad">Rechazada</span>{% endif %}</p></div>
+  <a class="btn" href="{% url 'panel:signups' %}">← Solicitudes</a>
+</div>
+
+{% if resultado %}
+<div class="card alta-resultado">
+  <h3>¡Alta aprobada!</h3>
+  <p><b>{{ resultado.member }}</b> ya es socio{% if resultado.membership %} con el plan <b>{{ resultado.membership.plan.name }}</b> hasta el {{ resultado.membership.end_date|date:"d/m/Y" }}{% endif %}.</p>
+  <div class="row" style="gap:18px;margin:12px 0">
+    <div><small class="muted">Usuario de la app</small><br><b class="mono">{{ resultado.username }}</b></div>
+    <div><small class="muted">Contraseña inicial</small><br><b class="mono">{% if resultado.password %}su DNI{% else %}ya tenía usuario{% endif %}</b></div>
+    {% if resultado.charges %}<div><small class="muted">A cobrar</small><br><b>{{ resultado.total|money }}</b></div>{% endif %}
+  </div>
+  <div class="row">
+    <a class="btn primary" href="{% url 'panel:member_detail' resultado.member.pk %}">Ver ficha del socio</a>
+    {% if resultado.charges and perm.collect %}<a class="btn" href="{% url 'panel:collect' resultado.member.pk %}">Cobrar ahora</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid g-side">
+  <div class="card">
+    <h3 style="margin-bottom:12px">Datos que cargó</h3>
+    <dl class="datos">
+      <dt>DNI</dt><dd>{{ s.dni }}</dd>
+      <dt>Nacimiento</dt><dd>{{ s.birth_date|date:"d/m/Y"|default:"—" }}</dd>
+      <dt>Email</dt><dd><a href="mailto:{{ s.email }}">{{ s.email }}</a></dd>
+      <dt>Teléfono</dt><dd>{{ s.phone }}{% if s.phone %} · <a href="https://wa.me/{{ s.phone|cut:' '|cut:'-'|cut:'+' }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</dd>
+      <dt>Sexo</dt><dd>{{ s.get_sex_display }}</dd>
+      <dt>Objetivo</dt><dd>{{ s.get_goal_display }}</dd>
+      <dt>Plan elegido</dt><dd>{% if s.plan %}{{ s.plan.name }} · {{ s.plan.price|money }}{% else %}Sin elegir{% endif %}</dd>
+      <dt>Quiere empezar</dt><dd>{{ s.start_date|date:"d/m/Y"|default:"Cuando lo aprueben" }}</dd>
+      <dt>Salud</dt><dd>{{ s.medical_notes|default:"—"|linebreaksbr }}</dd>
+      <dt>Emergencias</dt><dd>{% if s.emergency_name or s.emergency_phone %}{{ s.emergency_name }} {{ s.emergency_phone }}{% else %}—{% endif %}</dd>
+      <dt>Comentarios</dt><dd>{{ s.message|default:"—"|linebreaksbr }}</dd>
+    </dl>
+    {% if existente %}<div class="alert" style="margin-top:14px">Ya existe un socio con este DNI: <a href="{% url 'panel:member_detail' existente.pk %}" style="font-weight:700">{{ existente }}</a>. Al aceptar se usa esa ficha (se completan solo los datos que le falten).</div>{% endif %}
+    {% if s.status != 'pending' %}<p class="muted" style="margin-top:14px">{{ s.get_status_display }} por {{ s.reviewed_by|default:"—" }} el {{ s.reviewed_at|date:"d/m/Y H:i" }}.{% if s.reject_reason %} Motivo: {{ s.reject_reason }}.{% endif %}
+      {% if s.member %} <a href="{% url 'panel:member_detail' s.member.pk %}" style="font-weight:700">Ver socio</a>{% endif %}</p>{% endif %}
+  </div>
+
+  {% if s.status == 'pending' %}
+  <div class="stack">
+    <form method="post" class="card stack">{% csrf_token %}<input type="hidden" name="accion" value="aceptar">
+      <h3>Aceptar</h3>
+      <p class="muted" style="margin:0">Crea el socio y su acceso a la app (usuario y contraseña inicial: su DNI){% if puede_vender %}, y la membresía con el primer cargo pendiente de cobro{% endif %}.</p>
+      {% for field in aceptar %}{% include "panel/_field.html" %}{% endfor %}
+      {% if not puede_vender %}<p class="muted" style="margin:0">No tenés permiso para vender membresías: podés aceptar sin plan y que alguien de ventas se la asigne.</p>{% endif %}
+      <button class="btn primary lg" style="width:100%"><svg><use href="#i-check"/></svg>Aceptar alta</button>
+    </form>
+    <form method="post" class="card stack">{% csrf_token %}<input type="hidden" name="accion" value="rechazar">
+      <h3>Rechazar</h3>
+      {% for field in rechazar %}{% include "panel/_field.html" %}{% endfor %}
+      <button class="btn danger" onclick="return confirm('¿Rechazar la solicitud de {{ s.full_name|escapejs }}?')">Rechazar</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

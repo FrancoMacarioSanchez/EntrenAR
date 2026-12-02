@@ -1,12 +1,15 @@
 from django.urls import path
 
 from . import views_addons as ad
+from . import views_appearance as ap
 from . import views
 from . import views_billing as b
 from . import views_classes as cl
 from . import views_crm as crm
+from . import views_exercises as ex
 from . import views_frontdesk as fd
 from . import views_members as mb
+from . import views_signup as su
 from .cruds import CRUDS
 
 app_name = "panel"
@@ -14,6 +17,7 @@ app_name = "panel"
 urlpatterns = [
     path("", views.home, name="home"),
     path("login/", views.login_view, name="login"),
+    path("alta/", su.public_signup, name="public_signup"),
     path("logout/", views.logout_view, name="logout"),
     path("notificaciones/", views.notifications, name="notifications"),
     path("buscar/", views.global_search, name="search"),
@@ -22,6 +26,8 @@ urlpatterns = [
     path("socios/", mb.member_list, name="members"),
     path("socios/nuevo/", mb.member_form, name="member_create"),
     path("socios/buscar.json", mb.member_search_json, name="member_search"),
+    path("socios/solicitudes/", su.signup_list, name="signups"),
+    path("socios/solicitudes/<int:pk>/", su.signup_detail, name="signup_detail"),
     path("socios/<int:pk>/", mb.member_detail, name="member_detail"),
     path("socios/<int:pk>/editar/", mb.member_form, name="member_update"),
     path("socios/<int:pk>/eliminar/", mb.member_delete, name="member_delete"),
@@ -58,6 +64,9 @@ urlpatterns = [
     path("checkin/pantalla/token/", fd.qr_screen_token, name="qr_screen_token"),
 
     # clases
+    path("ejercicios/<int:pk>/fotos-y-videos/", ex.exercise_media, name="exercise_media"),
+    path("ejercicios/<int:pk>/fotos-y-videos/<int:media_id>/borrar/", ex.exercise_media_delete, name="exercise_media_delete"),
+    path("ejercicios/<int:pk>/fotos-y-videos/orden/", ex.exercise_media_order, name="exercise_media_order"),
     path("clases/", cl.schedule, name="classes"),
     path("clases/<int:pk>/<str:date>/", cl.class_day, name="class_day"),
     path("clases/<int:pk>/<str:date>/todos/", cl.class_mark_all, name="class_mark_all"),
@@ -77,6 +86,7 @@ urlpatterns = [
     path("auditoria/", views.audit, name="audit"),
     path("configuracion/", views.settings_view, name="settings"),
     path("configuracion/complementos/", ad.addons, name="addons"),
+    path("configuracion/login/", ap.login_appearance, name="login_appearance"),
     path("socios/<int:pk>/ia/", ad.member_ai_limit, name="member_ai_limit"),
     path("cuenta/suscripcion/", views.subscription, name="subscription"),
     path("cuenta/password/", views.password_change, name="password"),

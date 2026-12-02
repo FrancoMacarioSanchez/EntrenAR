@@ -33,6 +33,7 @@
       </details>{% endif %}
       <details class="nav-group" open><summary>Socios</summary>
         {% if perm.members_view %}<a href="{% url 'panel:members' %}" class="{% nav_active 'socios' %}"><svg><use href="#i-users"/></svg>Socios</a>{% endif %}
+        {% if perm.members_edit %}<a href="{% url 'panel:signups' %}" class="{% if request.resolver_match.url_name == 'signups' or request.resolver_match.url_name == 'signup_detail' %}active{% endif %}"><svg><use href="#i-user-plus"/></svg>Solicitudes de alta{% if solicitudes_pendientes %}<span class="count">{{ solicitudes_pendientes }}</span>{% endif %}</a>{% endif %}
         {% if perm.classes_view %}<a href="{% url 'panel:classes' %}" class="{% nav_active 'clases' %}"><svg><use href="#i-cal"/></svg>Clases y reservas</a>{% endif %}
         {% if perm.routines_view %}<a href="{% url 'panel:rutinas_list' %}"><svg><use href="#i-dumbbell"/></svg>Rutinas</a>{% endif %}
         {% if perm.exercises %}<a href="{% url 'panel:ejercicios_list' %}"><svg><use href="#i-list"/></svg>Ejercicios</a>{% endif %}
@@ -60,6 +61,7 @@
         {% if perm.payment_methods %}<a href="{% url 'panel:medios-de-pago_list' %}"><svg><use href="#i-cash"/></svg>Medios de pago</a>{% endif %}
         {% if perm.staff %}<a href="{% url 'panel:staff_list' %}"><svg><use href="#i-users"/></svg>Staff y permisos</a>{% endif %}
         {% if perm.settings %}<a href="{% url 'panel:settings' %}"><svg><use href="#i-cog"/></svg>Configuración</a>{% endif %}
+        {% if perm.settings %}<a href="{% url 'panel:login_appearance' %}" class="{% if request.resolver_match.url_name == 'login_appearance' %}active{% endif %}"><svg><use href="#i-image"/></svg>Apariencia del login</a>{% endif %}
         {% if perm.settings %}<a href="{% url 'panel:addons' %}" class="{% if request.resolver_match.url_name == 'addons' %}active{% endif %}"><svg><use href="#i-cog"/></svg>Complementos</a>{% endif %}
         {% if perm.audit %}<a href="{% url 'panel:audit' %}"><svg><use href="#i-list"/></svg>Auditoría</a>{% endif %}
         {% if perm.subscription %}<a href="{% url 'panel:subscription' %}"><svg><use href="#i-receipt"/></svg>Suscripción</a>{% endif %}

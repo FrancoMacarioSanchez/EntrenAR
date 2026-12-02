@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon";
+import { MediaGallery } from "../../components/ExerciseMedia";
 import { Empty, Loader, Sheet } from "../../components/ui";
 import { dateShort, mmss } from "../../lib/format";
 import { useApi } from "../../lib/hooks";
@@ -36,9 +37,9 @@ export default function RoutineView() {
             <div className="mini"><small>Descanso</small><b>{mmss(ex.rest_seconds || 0)}</b></div>
           </div>
           {ex.notes && <div className="card tip"><Icon name="msg" size={16} />{ex.notes}</div>}
+          <MediaGallery items={ex.exercise.media} />
           {ex.exercise.instructions && <p>{ex.exercise.instructions}</p>}
           <small className="muted">{ex.exercise.muscle_label}{ex.exercise.secondary_muscles && ` · ${ex.exercise.secondary_muscles}`} · {ex.exercise.equipment_label}</small>
-          {ex.exercise.video_url && <a className="btn block" href={ex.exercise.video_url} target="_blank" rel="noreferrer"><Icon name="play" size={18} />Ver video</a>}
           {ex.last && <small>Última vez: {ex.last.sets.map((s) => `${s.weight ? s.weight + "×" : ""}${s.reps ?? ""}`).join(" · ")}</small>}
           <Link className="btn primary block" to={`/progreso/ejercicio/${ex.exercise.id}`}>Ver mi progreso en este ejercicio</Link>
         </div>}

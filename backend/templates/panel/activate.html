@@ -1,11 +1,11 @@
 {% load static %}<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Activá tu cuenta · {{ gym_settings.display_name }}</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'panel/panel.css' %}">
-<style>:root{--brand: {{ gym_settings.primary_color|default:"#ff5a1f" }};}</style></head>
+{% include "panel/_auth_head.html" %}</head>
 <body>
-<div class="auth">
+{% include "panel/_icons.html" %}
+<div class="auth tema" style="{{ tema_css }}">
   {% include "panel/_auth_art.html" with titulo="Bienvenido a EntrenAR." bajada="Definí tu contraseña y empezá a cargar socios, planes y cobros." %}
   <div class="auth-form">
     {% if validlink %}

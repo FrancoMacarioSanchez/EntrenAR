@@ -39,7 +39,10 @@ def login_view(request):
         if user.is_trainer or user.is_student:
             return redirect("/app/")
         return redirect(request.GET.get("next") or "panel:home")
-    return render(request, "panel/login.html", {"form": form, "activated": request.GET.get("activada")})
+    from apps.core.login_theme import contexto as tema_login
+
+    return render(request, "panel/login.html", {"form": form, "activated": request.GET.get("activada"),
+                                                **tema_login(request)})
 
 
 def activate_account(request, uidb64, token):
@@ -53,9 +56,11 @@ def activate_account(request, uidb64, token):
             for f in self.fields.values():
                 style_widget(f)
 
+    from apps.core.login_theme import contexto as tema_login
+
     view = auth_views.PasswordResetConfirmView.as_view(
         template_name="panel/activate.html", success_url="/login/?activada=1", post_reset_login=False,
-        form_class=StyledSetPasswordForm)
+        form_class=StyledSetPasswordForm, extra_context=tema_login(request))
     return view(request, uidb64=uidb64, token=token)
 
 
@@ -117,6 +122,7 @@ def settings_view(request):
                                "students_can_edit_routine"]),
         ("Ingreso con QR (autoservicio)", ["self_checkin_enabled", "checkin_require_location", "latitude", "longitude",
                                            "checkin_radius_m"]),
+        ("Solicitudes de alta", ["signup_enabled", "signup_message"]),
         ("Mercado Pago", ["mp_access_token", "mp_public_key"]),
         ("Facturación electrónica (ARCA)", ["arca_enabled", "arca_webhook_url", "arca_webhook_token",
                                             "arca_point_of_sale", "arca_invoice_type"]),

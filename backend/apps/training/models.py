@@ -232,3 +232,29 @@ class Achievement(models.Model):
     class Meta:
         ordering = ("-achieved_at",)
         constraints = [models.UniqueConstraint(fields=["member", "code"], name="uniq_achievement")]
+
+
+class ExerciseMedia(models.Model):
+    """Fotos y videos de un ejercicio para que el alumno vea la técnica. Ver apps/training/media.py."""
+    class Kind(models.TextChoices):
+        IMAGE = "image", "Imagen"
+        VIDEO = "video", "Video subido"
+        EMBED = "embed", "Video de YouTube / Vimeo"
+        LINK = "link", "Link"
+
+    exercise = models.ForeignKey(Exercise, on_delete=models.CASCADE, related_name="media", verbose_name="ejercicio")
+    kind = models.CharField("tipo", max_length=6, choices=Kind.choices)
+    file = models.FileField("archivo", upload_to=TenantPath("exercises"), null=True, blank=True)
+    url = models.URLField("link", max_length=500, blank=True)
+    caption = models.CharField("descripción", max_length=120, blank=True)
+    order = models.PositiveSmallIntegerField("orden", default=0)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("order", "id")
+        verbose_name = "foto o video del ejercicio"
+        verbose_name_plural = "fotos y videos del ejercicio"
+
+    def __str__(self):
+        return f"{self.exercise} · {self.get_kind_display()}"

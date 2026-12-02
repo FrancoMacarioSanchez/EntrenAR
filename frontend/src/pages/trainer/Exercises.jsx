@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Icon from "../../components/Icon";
 import { useToast } from "../../components/Toast";
+import { MediaGallery, MediaManager } from "../../components/ExerciseMedia";
 import { Field, Loader, Sheet } from "../../components/ui";
 import { post } from "../../lib/api";
 import { useApi } from "../../lib/hooks";
@@ -30,12 +31,12 @@ export default function Exercises() {
         {(c?.muscles || []).map(([k, l]) => <button key={k} className={`chip ${g === k ? "on" : ""}`} onClick={() => setG(k)}>{l}</button>)}</div>
       <div className="card list">{list.map((e) => (
         <button key={e.id} className="li" onClick={() => setSel(e)}><span style={{ textAlign: "left" }}><b>{e.name}</b><br /><small className="muted">{e.muscle_label} · {e.equipment_label}</small></span>
-          {e.video_url ? <Icon name="play" size={18} /> : <Icon name="next" size={18} />}</button>))}</div>
+          {e.media?.length ? <span className="pill xs">{e.media.length} <Icon name="play" size={12} /></span> : <Icon name="next" size={18} />}</button>))}</div>
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel?.name}>
         {sel && <div className="stack"><small className="muted">{sel.muscle_label}{sel.secondary_muscles && ` · ${sel.secondary_muscles}`} · {sel.equipment_label}</small>
-          {sel.image && <img src={sel.image} alt="" className="ex-img" />}
+          <MediaGallery items={sel.media} />
           <p>{sel.instructions || "Sin indicaciones cargadas. Podés agregarlas desde el panel del gimnasio."}</p>
-          {sel.video_url && <a className="btn block" href={sel.video_url} target="_blank" rel="noreferrer"><Icon name="play" size={18} />Ver video</a>}</div>}
+          <MediaManager exercise={sel} onChange={(e) => { setSel(e); reload(); }} /></div>}
       </Sheet>
       <Sheet open={!!form} onClose={() => setForm(null)} title="Nuevo ejercicio">
         {form && c && <div className="stack">

@@ -218,6 +218,36 @@ def exercise_create(request):
     return Response(J.exercise_json(request, e), status=201)
 
 
+@api_view(["POST"])
+@permission_classes([IsTrainer])
+def exercise_media_add(request, pk):
+    """Sube una foto o un video (campo `file`) o agrega un link (`url`) al ejercicio. Opcional: `caption`."""
+    from apps.training import media as M
+
+    e = get_object_or_404(Exercise, pk=pk)
+    try:
+        if request.FILES.get("file"):
+            item = M.agregar_archivo(e, request.FILES["file"], request.data.get("caption", ""), request.user)
+        elif request.data.get("url"):
+            item = M.agregar_link(e, request.data["url"], request.data.get("caption", ""), request.user)
+        else:
+            return Response({"detail": "Elegí un archivo o pegá un link."}, status=400)
+    except M.MediaError as err:
+        return Response({"detail": str(err)}, status=400)
+    return Response({"item": M.serializar(request, item), "exercise": J.exercise_json(request, e)}, status=201)
+
+
+@api_view(["DELETE"])
+@permission_classes([IsTrainer])
+def exercise_media_delete(request, pk, media_id):
+    from apps.training import media as M
+    from apps.training.models import ExerciseMedia
+
+    item = get_object_or_404(ExerciseMedia, pk=media_id, exercise_id=pk)
+    M.borrar(item)
+    return Response({"exercise": J.exercise_json(request, item.exercise)})
+
+
 @api_view(["GET"])
 @permission_classes([IsTrainer])
 def choices(request):

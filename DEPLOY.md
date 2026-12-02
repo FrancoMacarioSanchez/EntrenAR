@@ -84,8 +84,7 @@ VAPID_PRIVATE_KEY=...
 ```bash
 cd /srv/entrenar/frontend && npm ci && npm run build        # deja la PWA en backend/pwa_dist
 cd /srv/entrenar/backend
-.venv/bin/python manage.py makemigrations accounts tenants core members memberships billing classes crm training body nutrition
-.venv/bin/python manage.py migrate_schemas --shared
+.venv/bin/python manage.py migrate_schemas --shared         # las migraciones vienen en el repo: NO correr makemigrations acá
 .venv/bin/python manage.py migrate_schemas                  # todos los gimnasios
 .venv/bin/python manage.py setup_public
 .venv/bin/python manage.py load_foods
@@ -130,13 +129,18 @@ Cargá los costos fijos (VPS, backups, email, dominio) en admin → **Costos fij
 ## 8. Actualizar
 
 ```bash
-cd /srv/entrenar && <copiar el código nuevo>
+cd /srv/entrenar && git pull
 cd frontend && npm ci && npm run build && cd ../backend
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python manage.py makemigrations accounts tenants core members memberships billing classes crm training body nutrition
 .venv/bin/python manage.py migrate_schemas --shared && .venv/bin/python manage.py migrate_schemas
 .venv/bin/python manage.py collectstatic --noinput
 sudo systemctl reload entrenar        # recarga sin cortar pedidos
+# si cambió deploy/nginx/entrenar.conf:
+sudo cp deploy/nginx/entrenar.conf /etc/nginx/sites-available/entrenar.conf && sudo nginx -t && sudo systemctl reload nginx
 ```
+
+**Migraciones:** viven en el repo (`backend/apps/*/migrations/`). Si cambiás un modelo, corré `makemigrations` en tu
+compu, revisá el archivo y commitealo. En el servidor solo `migrate_schemas`: generarlas ahí crea migraciones
+distintas a las del repo y rompe el siguiente despliegue.
 
 Restaurar un backup: `pg_restore -h localhost -U entrenar -d entrenar --clean --if-exists /srv/backups/entrenar/db-AAAAMMDD-HHMM.dump`.

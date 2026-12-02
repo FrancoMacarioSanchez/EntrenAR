@@ -52,7 +52,7 @@ small { font-size: 12.5px; }
   padding: calc(10px + var(--safe-t)) 16px 10px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(16px) saturate(1.6); }
 .brand-btn { display: flex; align-items: center; gap: 10px; font-weight: 800; }
 .brand-btn img, .brand-dot { width: 34px; height: 34px; border-radius: 11px; object-fit: cover; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 900; }
-.page { animation: in .35s cubic-bezier(.2,.8,.2,1) both; }
+.page { animation: in .35s cubic-bezier(.2,.8,.2,1) backwards; }
 .page-pad { padding: 8px 16px 24px; max-width: 760px; margin: 0 auto; }
 .tabbar { position: fixed; z-index: 40; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); display: flex; justify-content: space-around;
   background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(18px) saturate(1.8); border: 1px solid var(--line);
@@ -159,17 +159,27 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
 .stepper .suffix { font-size: 12px; color: var(--ink-3); }
 
 /* login — escena con parallax (capas .px que se mueven según --px/--py del mouse y --sy del scroll) */
-.login { --px: 0; --py: 0; --sy: 0px; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+.login { --px: 0; --py: 0; --sy: 0px; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg);
+  font-family: var(--login-font, Inter), Inter, system-ui, sans-serif; }
+.login h1, .login h2 { font-family: var(--login-font-title, Inter), Inter, system-ui, sans-serif; }
 .login-art { position: relative; overflow: hidden; isolation: isolate; min-height: 46dvh; padding: calc(48px + var(--safe-t)) 26px 64px;
-  display: flex; flex-direction: column; justify-content: flex-end; color: #fff;
-  background: radial-gradient(130% 100% at 0% 0%, color-mix(in srgb, var(--brand) 90%, #000), #0b0c10 72%); }
+  display: flex; flex-direction: column; justify-content: flex-end; color: var(--login-ink, #fff);
+  background: radial-gradient(130% 100% at 0% 0%, color-mix(in srgb, var(--login-from, var(--brand)) 90%, #000), var(--login-to, #0b0c10) 72%); }
+.login-art.estilo-color { background: linear-gradient(150deg, var(--login-from, var(--brand)), var(--login-to, #0b0c10)); }
+.login-art.estilo-foto { background: var(--login-to, #0b0c10); }
+.login-art .l-photo { display: none; background: var(--login-photo, none) center / cover no-repeat; }
+.login-art.estilo-foto .l-photo { display: block; }
+.login-art .l-photo::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,calc(var(--login-shade, .45) * .6)), rgba(0,0,0,var(--login-shade, .45))); }
+.login-art:is(.estilo-foto, .estilo-color) :is(.l-glow, .l-grid, .l-blobs, .l-rings) { display: none; }
+.login-art.quieto .px { transform: none; } .login-art.quieto :is(.glass, .blob, .r2) { animation: none; }
 .login-art .px { position: absolute; inset: -60px; pointer-events: none; will-change: transform;
   transform: translate3d(calc(var(--px) * var(--d) * -1px), calc(var(--py) * var(--d) * -1px + var(--sy) * var(--s)), 0); }
-.l-glow { background: radial-gradient(40% 50% at 75% 30%, color-mix(in srgb, var(--brand) 55%, transparent), transparent 70%); }
+.l-glow { background: radial-gradient(40% 50% at 75% 30%, color-mix(in srgb, var(--login-from, var(--brand)) 55%, transparent), transparent 70%); }
 .l-grid { background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.4px); background-size: 22px 22px;
   -webkit-mask-image: radial-gradient(70% 70% at 70% 30%, #000, transparent 75%); mask-image: radial-gradient(70% 70% at 70% 30%, #000, transparent 75%); }
 .login-art .blob { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .6; animation: float 10s ease-in-out infinite; }
-.login-art .b1 { width: 300px; height: 300px; right: -40px; top: 0; background: var(--brand); }
+.login-art .b1 { width: 300px; height: 300px; right: -40px; top: 0; background: var(--login-from, var(--brand)); }
 .login-art .b2 { width: 220px; height: 220px; left: 30%; bottom: -40px; background: #f59e0b; animation-delay: -3s; }
 .login-art .b3 { width: 180px; height: 180px; left: -30px; top: 30%; background: #ec4899; opacity: .35; animation-delay: -6s; }
 .ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.16); }
@@ -180,7 +190,6 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
   box-shadow: 0 14px 40px rgba(0,0,0,.28); font-size: 13px; line-height: 1.2; white-space: nowrap; animation: bob 7s ease-in-out infinite; }
 .glass b { display: block; font-size: 14px; } .glass small { display: block; opacity: .75; font-size: 11.5px; }
 .gi { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; }
-.gi.fire { background: #f97316; } .gi.gold { background: #eab308; } .gi.ok { background: #16a34a; }
 .g1 { right: 86px; top: 128px; } .g2 { right: 70px; top: 196px; animation-delay: -2.4s; } .g3 { display: none; animation-delay: -4.8s; }
 .login-brand { position: relative; z-index: 1; }
 .login-brand h1 { font-size: 36px; margin-top: 16px; } .login-brand p { opacity: .85; margin-top: 8px; max-width: 380px; }
@@ -188,7 +197,17 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
 .login-logo.letter { background: #fff; color: var(--brand); display: grid; place-items: center; font-size: 30px; font-weight: 900; }
 .login-side { flex: 1; display: flex; justify-content: center; margin-top: -28px; position: relative; z-index: 2; }
 .login-form { padding: 28px 22px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 480px; width: 100%; background: var(--bg);
-  border-radius: 26px 26px 0 0; animation: in .5s .1s cubic-bezier(.2,.8,.2,1) both; }
+  border-radius: 26px 26px 0 0; animation: subir .5s .1s cubic-bezier(.2,.8,.2,1) backwards; }
+.login.tema .btn.primary { background: var(--login-btn, var(--brand)); border-color: var(--login-btn, var(--brand)); border-radius: var(--login-r-btn, 17px);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--login-btn, var(--brand)) 35%, transparent); }
+.login.tema .input { border-radius: min(var(--login-r-btn, 13px), 16px); }
+.signup-link { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--login-r-card, 16px); border: 1px dashed var(--line);
+  color: var(--ink); transition: border-color .2s, background .2s, transform .2s; }
+.signup-link > span:not(.icon) { flex: 1; min-width: 0; } .signup-link > .icon { flex: none; } .signup-link b { display: block; } .signup-link small { color: var(--ink-3); }
+.signup-link > .icon:first-child { color: var(--login-btn, var(--brand)); }
+.signup-link:hover { border-color: var(--login-btn, var(--brand)); background: color-mix(in srgb, var(--login-btn, var(--brand)) 6%, transparent); }
+/* entrada solo con movimiento: si el navegador pausa la animación el formulario igual se ve */
+@keyframes subir { from { transform: translateY(16px); } }
 .login-head p { margin-top: 4px; }
 .login-form.standalone { margin: 40px auto 0; border-radius: 0; }
 .pass { position: relative; } .pass .icon-btn { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); }
@@ -206,7 +225,7 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
   .gi { width: 38px; height: 38px; border-radius: 12px; }
   .g1 { right: 16%; top: 18%; } .g2 { right: 30%; top: 38%; } .g3 { display: flex; right: 10%; top: 50%; }
   .login-side { flex: 1; margin: 0; align-items: center; padding: 40px; background: var(--bg); }
-  .login-form { border-radius: 26px; padding: 36px 34px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .login-form { border-radius: var(--login-r-card, 26px); padding: 36px 34px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
   .login-head h2 { font-size: 28px; }
 }
 
@@ -557,3 +576,58 @@ small.block, .block { display: block; }
 
 /* botones de ícono dentro de filas: siempre centrados en vertical, aunque la fila alinee el texto arriba */
 .row > .icon-btn, .row > .btn, .row > .chip { align-self: center; }
+
+/* ------------------------------------------------------------------ fotos y videos de ejercicios */
+.mg { display: flex; flex-direction: column; gap: 8px; }
+.mg-stage { aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: #0b0c10; display: grid; place-items: center; animation: fade .3s both; }
+.mg-stage > img, .mg-stage > video, .mg-stage > iframe { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; }
+.mg-stage > img { object-fit: cover; }
+.mg-link { color: #fff; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.mg-caption { color: var(--ink-2); }
+.mg-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.mg-thumb { position: relative; flex: none; width: 64px; height: 46px; border-radius: 10px; overflow: hidden; background: var(--surface-2);
+  border: 2px solid transparent; display: grid; place-items: center; color: var(--ink-2); transition: border-color .2s, transform .2s; }
+.mg-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.mg-thumb.on { border-color: var(--brand); transform: translateY(-2px); }
+.mg-play { position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; }
+.mm { padding: 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.mm-list { display: flex; flex-direction: column; gap: 8px; }
+.mm-item { display: flex; align-items: center; gap: 10px; animation: in .3s both; }
+.mm-item img, .mm-ico { width: 52px; height: 38px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface); display: grid; place-items: center; color: var(--ink-2); }
+.tec-btn { color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+
+/* ------------------------------------------------------------------ animaciones
+   Entradas escalonadas, cierre de modales, respuesta al tocar y al pasar el mouse. Todas se apagan con
+   «reducir movimiento» (regla global más arriba) y ninguna deja contenido oculto si el navegador las pausa. */
+.page-pad > * { animation: rise .45s cubic-bezier(.2,.8,.2,1) backwards; }
+.page-pad > :nth-child(2) { animation-delay: .04s; } .page-pad > :nth-child(3) { animation-delay: .08s; }
+.page-pad > :nth-child(4) { animation-delay: .12s; } .page-pad > :nth-child(5) { animation-delay: .16s; }
+.page-pad > :nth-child(6) { animation-delay: .2s; } .page-pad > :nth-child(n+7) { animation-delay: .24s; }
+.card.list > .li { animation: rise .4s cubic-bezier(.2,.8,.2,1) backwards; }
+.card.list > .li:nth-child(2) { animation-delay: .03s; } .card.list > .li:nth-child(3) { animation-delay: .06s; }
+.card.list > .li:nth-child(4) { animation-delay: .09s; } .card.list > .li:nth-child(5) { animation-delay: .12s; }
+.card.list > .li:nth-child(n+6) { animation-delay: .15s; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+
+.sheet-backdrop.cerrando { animation: fade-out .22s ease forwards; }
+.sheet.cerrando { animation: down .22s cubic-bezier(.4,0,1,1) forwards; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes down { to { transform: translateY(100%); } }
+@media (min-width: 768px) {
+  .sheet.cerrando { animation: dialog-out .18s ease forwards; }
+  @keyframes dialog-out { to { opacity: 0; transform: translateY(10px) scale(.97); } }
+}
+
+.tabbar a.on .icon { animation: tab-pop .4s cubic-bezier(.2,1.6,.4,1); }
+@keyframes tab-pop { 40% { transform: translateY(-3px) scale(1.18); } }
+.btn, .chip, .icon-btn, .li, .card { transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .2s, background .2s, border-color .2s, color .2s; }
+.chip:active, .li:active, .icon-btn:active { transform: scale(.96); }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn.primary:hover:not(:disabled) { box-shadow: 0 12px 28px color-mix(in srgb, var(--brand) 42%, transparent); }
+  .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+  .chip:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
+  .li:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+  button.card:hover, a.card:hover, .hero-card:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(16,24,40,.12); }
+  .tabbar a:hover:not(.on) { color: var(--ink-2); }
+}

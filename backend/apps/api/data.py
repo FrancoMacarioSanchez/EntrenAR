@@ -32,8 +32,15 @@ def gym_json(request):
             "vapid_public_key": settings.VAPID_PUBLIC_KEY, "mp_enabled": bool(cfg.mp_access_token),
             "students_can_edit_routine": cfg.students_can_edit_routine,
             "self_checkin_enabled": cfg.self_checkin_enabled,
+            "signup_enabled": cfg.signup_enabled,
+            "login": _login_theme(cfg, request),
             "checkin_require_location": cfg.checkin_require_location and cfg.latitude is not None,
             **_nutrition_flags(request)}
+
+
+def _login_theme(cfg, request):
+    from apps.core.login_theme import para_api
+    return para_api(cfg, request)
 
 
 def _nutrition_flags(request):
@@ -63,7 +70,12 @@ def exercise_json(request, e):
     return {"id": e.pk, "name": e.name, "muscle_group": e.muscle_group, "muscle_label": e.get_muscle_group_display(),
             "secondary_muscles": e.secondary_muscles, "equipment": e.equipment,
             "equipment_label": e.get_equipment_display(), "tracking": e.tracking, "instructions": e.instructions,
-            "video_url": e.video_url, "image": media(request, e.image)}
+            "video_url": e.video_url, "image": media(request, e.image), "media": _galeria(request, e)}
+
+
+def _galeria(request, e):
+    from apps.training.media import galeria
+    return galeria(request, e)
 
 
 def rex_json(request, rex):

@@ -1,22 +1,24 @@
-{# Lado ilustrado del login y la activación: escena con parallax (sigue al mouse). Variables: titulo, bajada #}
-<div class="auth-art" id="authScene" style="--px:0;--py:0">
+{% comment %}Lado ilustrado de los logins del panel y del formulario de alta. Lee el tema del gimnasio (apps/core/login_theme.py).
+Variables: tema, titulo, bajada. Las variables CSS del tema (tema_css) van en el contenedor .auth.
+Las tarjetas usan el sprite de íconos (incluir panel/_icons.html).{% endcomment %}
+<div class="auth-art estilo-{{ tema.estilo }}{% if not tema.animacion %} quieto{% endif %}" id="authScene" style="--px:0;--py:0">
+  <div class="px l-photo" style="--d:8"></div>
   <div class="px l-glow" style="--d:12"></div>
   <div class="px l-grid" style="--d:6"></div>
   <div class="px l-blobs" style="--d:24"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
   <div class="px l-rings" style="--d:38"><i class="ring r1"></i><i class="ring r2"></i></div>
-  <div class="px l-cards" style="--d:58" aria-hidden="true">
-    <div class="glass g1"><span class="gi ok">$</span><span><b>Cobros de hoy</b><small>23 pagos · al día</small></span></div>
-    <div class="glass g2"><span class="gi brand">◎</span><span><b>Socios activos</b><small>+18 este mes</small></span></div>
-    <div class="glass g3"><span class="gi gold">★</span><span><b>Clase llena</b><small>Funcional 19 h · 20/20</small></span></div>
+  <div class="px l-cards{% if not tema.mostrar_tarjetas %} oculto{% endif %}" style="--d:58" aria-hidden="true">
+    {% for c in tema.tarjetas %}<div class="glass g{{ forloop.counter }}"><span class="gi" style="background:{{ c.color }}"><svg><use href="#i-{{ c.icono }}"/></svg></span><span><b>{{ c.titulo }}</b>{% if c.texto %}<small>{{ c.texto }}</small>{% endif %}</span></div>{% endfor %}
   </div>
   <div class="auth-brand row">{% if gym_settings.logo %}<img src="{{ gym_settings.logo.url }}" alt="">{% else %}<span class="auth-letter">{{ gym_settings.display_name|slice:":1"|upper }}</span>{% endif %}<b>{{ gym_settings.display_name }}</b></div>
-  <div class="auth-copy"><h1>{{ titulo }}</h1><p>{{ bajada }}</p></div>
+  <div class="auth-copy"><h1 data-tema="titulo">{{ titulo }}</h1><p data-tema="bajada">{{ bajada }}</p></div>
   <small class="auth-foot">EntrenAR · un producto de CoreX</small>
 </div>
 <script>
 (() => {
   const el = document.getElementById("authScene");
-  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!el || el.dataset.parallax || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.dataset.parallax = "1";
   let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
   const tick = () => {
     x += (tx - x) * .08; y += (ty - y) * .08;
@@ -24,8 +26,10 @@
     raf = Math.abs(tx - x) + Math.abs(ty - y) > .001 ? requestAnimationFrame(tick) : 0;
   };
   addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
-    tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1;
+    if (e.pointerType !== "mouse" || el.classList.contains("quieto")) return;
+    const r = el.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width) * 2 - 1; ty = ((e.clientY - r.top) / r.height) * 2 - 1;
+    tx = Math.max(-1, Math.min(1, tx)); ty = Math.max(-1, Math.min(1, ty));
     if (!raf) raf = requestAnimationFrame(tick);
   }, { passive: true });
 })();

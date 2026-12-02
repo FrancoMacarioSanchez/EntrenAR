@@ -76,11 +76,24 @@ let hojasAbiertas = 0; // con hojas anidadas el scroll de la página se destraba
 
 export function Sheet({ open, onClose, title, children, tall }) {
   const ref = useRef();
+  // Se queda montada un momento después de cerrar para animar la salida. Mientras sale muestra el último
+  // contenido (las páginas suelen vaciarlo apenas cierra, p. ej. {sel && …}).
+  const [visible, setVisible] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const last = useRef({ title, children });
+  if (open) last.current = { title, children };
+  useEffect(() => {
+    if (open) { setVisible(true); setClosing(false); return undefined; }
+    if (!visible) return undefined;
+    setClosing(true);
+    const t = setTimeout(() => { setVisible(false); setClosing(false); }, 220);
+    return () => clearTimeout(t);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const k = (e) => {
       if (e.key !== "Escape") return;
-      const abiertas = document.querySelectorAll(".sheet");
+      const abiertas = document.querySelectorAll(".sheet:not(.cerrando)");
       if (abiertas[abiertas.length - 1] === ref.current) onClose?.(); // con hojas anidadas cierra solo la de arriba
     };
     document.addEventListener("keydown", k);
@@ -92,15 +105,16 @@ export function Sheet({ open, onClose, title, children, tall }) {
       if (hojasAbiertas <= 0) { hojasAbiertas = 0; document.body.style.overflow = ""; }
     };
   }, [open, onClose]);
-  if (!open) return null;
+  if (!visible) return null;
+  const { title: t, children: c } = open ? { title, children } : last.current;
   // Portal en <body>: si se dibuja dentro de la página, un padre con transform/filter lo deja atrapado
   // (en la vista web quedaba cortado o fuera de lugar).
   return createPortal(
-    <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className={`sheet ${tall ? "tall" : ""}`} ref={ref} role="dialog" aria-modal="true" aria-label={title || undefined}>
+    <div className={`sheet-backdrop ${closing ? "cerrando" : ""}`} onClick={(e) => e.target === e.currentTarget && !closing && onClose?.()}>
+      <div className={`sheet ${tall ? "tall" : ""} ${closing ? "cerrando" : ""}`} ref={ref} role="dialog" aria-modal="true" aria-label={t || undefined}>
         <div className="sheet-handle" />
-        {title && <div className="sheet-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose} aria-label="Cerrar"><Icon name="x" /></button></div>}
-        <div className="sheet-body">{children}</div>
+        {t && <div className="sheet-head"><h3>{t}</h3><button className="icon-btn" onClick={onClose} aria-label="Cerrar"><Icon name="x" /></button></div>}
+        <div className="sheet-body">{c}</div>
       </div>
     </div>,
     document.body,

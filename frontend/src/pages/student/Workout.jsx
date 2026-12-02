@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Icon from "../../components/Icon";
+import { MediaGallery } from "../../components/ExerciseMedia";
 import RestTimer from "../../components/RestTimer";
 import { useToast } from "../../components/Toast";
 import { Confetti, Empty, Loader, Sheet, Stepper } from "../../components/ui";
@@ -41,6 +42,7 @@ export default function Workout() {
   const [party, setParty] = useState(null);   // récords para festejar
   const [summary, setSummary] = useState(null);
   const [now, setNow] = useState(Date.now());
+  const [tecnica, setTecnica] = useState(null); // ejercicio cuya técnica se está mirando
   const saveTimer = useRef();
 
   const routine = data?.routine;
@@ -224,7 +226,7 @@ export default function Workout() {
                   <small className="muted">{b.exercise.muscle_label}
                     {b.rex && <> · {b.rex.sets}×{b.rex.reps_label || "—"}{b.rex.rest_seconds ? ` · desc. ${mmss(b.rex.rest_seconds)}` : ""}{b.rex.tempo ? ` · tempo ${b.rex.tempo}` : ""}{b.rex.rpe_target ? ` · RPE ${b.rex.rpe_target}` : ""}</>}</small>
                 </div>
-                {b.exercise.video_url && <a className="icon-btn" href={b.exercise.video_url} target="_blank" rel="noreferrer"><Icon name="play" size={18} /></a>}
+                {(b.exercise.media?.length > 0 || b.exercise.instructions) && <button type="button" className="icon-btn tec-btn" onClick={() => setTecnica(b.exercise)} aria-label="Ver técnica"><Icon name="play" size={18} /></button>}
               </div>
               {b.rex?.notes && <p className="note"><Icon name="msg" size={14} /> {b.rex.notes}</p>}
               {(b.suggestion || b.last) && <div className="hint">
@@ -256,6 +258,13 @@ export default function Workout() {
 
       <ExercisePicker open={picker} onClose={() => setPicker(false)} onPick={addExercise} />
 
+      <Sheet open={!!tecnica} onClose={() => setTecnica(null)} title={tecnica?.name}>
+        {tecnica && <div className="stack">
+          <MediaGallery items={tecnica.media} />
+          {tecnica.instructions && <p>{tecnica.instructions}</p>}
+          <small className="muted">{tecnica.muscle_label}{tecnica.secondary_muscles && ` · ${tecnica.secondary_muscles}`}</small>
+        </div>}
+      </Sheet>
       <Sheet open={finish} onClose={() => setFinish(false)} title="¿Cómo te sentiste?">
         <div className="stack">
           <div className="feel">{FEEL.map((f, i) => (

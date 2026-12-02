@@ -55,6 +55,16 @@ class GymSettings(models.Model):
     welcome_message = models.TextField("mensaje de bienvenida (app)", blank=True,
                                        default="¡Bienvenido/a! Entrená fuerte y registrá cada serie 💪")
 
+    # Apariencia de los logins (ver apps/core/login_theme.py; se edita en Configuración → Apariencia del login)
+    login_theme = models.JSONField("apariencia del login", default=dict, blank=True)
+    login_image = models.ImageField("foto de fondo del login", upload_to=TenantPath("branding"), null=True, blank=True)
+
+    # Solicitudes de alta desde la web (el alumno completa sus datos y recepción la acepta)
+    signup_enabled = models.BooleanField("recibir solicitudes de alta desde la web", default=True)
+    signup_message = models.TextField(
+        "texto del formulario de alta", blank=True,
+        default="Completá tus datos y elegí un plan. Te avisamos cuando recepción apruebe tu alta.")
+
     class Meta:
         verbose_name = "configuración"
         verbose_name_plural = "configuración"

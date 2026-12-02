@@ -1,12 +1,12 @@
 {% load static %}<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ingresar · {{ gym_settings.display_name }}</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'panel/panel.css' %}"><script src="{% static 'panel/panel.js' %}"></script>
-<style>:root{--brand: {{ gym_settings.primary_color|default:"#ff5a1f" }};}</style></head>
+{% include "panel/_auth_head.html" %}</head>
 <body>
-<div class="auth">
-  {% include "panel/_auth_art.html" with titulo="Gestioná tu gimnasio y potenciá a cada alumno." bajada="Socios, membresías, cobros, CRM, rutinas y progreso, todo en un solo lugar." %}
+{% include "panel/_icons.html" %}
+<div class="auth tema" style="{{ tema_css }}">
+  {% include "panel/_auth_art.html" with titulo=tema.titulo_panel bajada=tema.bajada_panel %}
   <div class="auth-form">
     <form method="post" class="card stack">{% csrf_token %}
       <h2>Ingresar</h2>

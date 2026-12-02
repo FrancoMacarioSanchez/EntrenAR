@@ -1,0 +1,129 @@
+{% extends "panel/base.html" %}
+{% block title %}Apariencia del login{% endblock %}
+{% block head %}<link href="{{ fuentes_todas }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Apariencia del login</h1><p>Cómo ven el ingreso tus alumnos (app) y tu equipo (panel). Los cambios se ven al instante en la vista previa.</p></div>
+  <div class="row"><a class="btn" href="/app/login" target="_blank" rel="noopener">Ver login de la app</a><a class="btn" href="{% url 'panel:settings' %}">← Configuración</a></div></div>
+
+<div class="lp-grid">
+<form method="post" enctype="multipart/form-data" id="lpForm" class="stack">{% csrf_token %}
+  <div class="card"><h3>Fondo</h3>
+    <div class="form-grid">
+      {% with field=form.estilo %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.oscurecer_foto %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.usar_marca %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.color_desde %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.color_hasta %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.color_texto %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.login_image %}{% include "panel/_field.html" %}{% endwith %}
+      {% if foto_actual %}{% with field=form.quitar_foto %}{% include "panel/_field.html" %}{% endwith %}{% endif %}
+    </div>
+  </div>
+  <div class="card"><h3>Tipografías, botón y bordes</h3>
+    <div class="form-grid">
+      {% with field=form.fuente_titulos %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.fuente_textos %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.bordes %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.usar_marca_boton %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.color_boton %}{% include "panel/_field.html" %}{% endwith %}
+    </div>
+  </div>
+  <div class="card"><h3>Textos</h3>
+    <div class="form-grid">
+      {% with field=form.titulo_app %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.bajada_app %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.titulo_panel %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.bajada_panel %}{% include "panel/_field.html" %}{% endwith %}
+    </div>
+  </div>
+  <div class="card"><h3>Tarjetas flotantes y animación</h3>
+    <div class="form-grid">
+      {% with field=form.mostrar_tarjetas %}{% include "panel/_field.html" %}{% endwith %}
+      {% with field=form.animacion %}{% include "panel/_field.html" %}{% endwith %}
+    </div>
+    <div class="lp-tarjetas">
+      <div class="lp-fila lp-cab"><span>Ícono</span><span>Título</span><span>Texto</span><span>Color</span></div>
+      <div class="lp-fila">{{ form.t1_icono }}{{ form.t1_titulo }}{{ form.t1_texto }}{{ form.t1_color }}</div>
+      <div class="lp-fila">{{ form.t2_icono }}{{ form.t2_titulo }}{{ form.t2_texto }}{{ form.t2_color }}</div>
+      <div class="lp-fila">{{ form.t3_icono }}{{ form.t3_titulo }}{{ form.t3_texto }}{{ form.t3_color }}</div>
+      <p class="muted" style="margin:8px 0 0">Dejá el título vacío para no mostrar esa tarjeta.</p>
+    </div>
+  </div>
+  {% if form.errors %}<div class="alert bad">Revisá los campos marcados.</div>{% endif %}
+  <div class="row"><button class="btn primary lg">Guardar apariencia</button>
+    <button class="btn" name="accion" value="restablecer" onclick="return confirm('¿Volver a la apariencia original?')">Restablecer</button></div>
+</form>
+
+<div class="lp-preview">
+  <div class="row between" style="margin-bottom:10px"><b>Vista previa</b>
+    <div class="seg"><button type="button" class="on" data-vista="panel">Panel</button><button type="button" data-vista="app">App</button></div></div>
+  <div class="lp-frame" id="lpFrame">
+    <div class="auth tema lp-escena" id="lpEscena" style="{{ tema_css }}">
+      {% include "panel/_auth_art.html" with titulo=tema.titulo_panel bajada=tema.bajada_panel %}
+      <div class="auth-form"><div class="card stack">
+        <h2 data-tema="form-titulo">Ingresar</h2>
+        <p class="muted" data-tema="form-bajada">Staff del gimnasio.</p>
+        <div class="field"><label>Usuario, email o DNI</label><input class="input" disabled></div>
+        <div class="field"><label>Contraseña</label><input class="input" type="password" disabled></div>
+        <button type="button" class="btn primary lg" style="width:100%">Ingresar</button>
+        <p class="muted center lp-alta" hidden>¿Todavía no sos socio? <a style="color:var(--login-btn)">Pedí tu alta</a></p>
+      </div></div>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:8px">Mové el mouse sobre la vista previa para ver el efecto. En el celular el fondo va arriba y el formulario abajo.</p>
+</div>
+</div>
+{{ radios_json|json_script:"lp-radios" }}
+<script>
+(() => {
+  const f = document.getElementById("lpForm"), esc = document.getElementById("lpEscena"), art = esc.querySelector(".auth-art");
+  const frame = document.getElementById("lpFrame"), radios = JSON.parse(document.getElementById("lp-radios").textContent);
+  const marca = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#ff5a1f";
+  const v = (n) => f.elements[n] ? (f.elements[n].type === "checkbox" ? f.elements[n].checked : f.elements[n].value) : "";
+  const textos = { panel: ["titulo_panel", "bajada_panel"], app: ["titulo_app", "bajada_app"] };
+  let vista = "panel", foto = "{{ foto_actual|escapejs }}";
+  const iconos = {};
+  document.querySelectorAll("svg > symbol[id^='i-']").forEach((s) => { iconos[s.id.slice(2)] = 1; });
+  const esc_ = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function pintar() {
+    const st = esc.style;
+    st.setProperty("--login-from", v("usar_marca") ? marca : v("color_desde"));
+    st.setProperty("--login-to", v("color_hasta"));
+    st.setProperty("--login-ink", v("color_texto"));
+    st.setProperty("--login-btn", v("usar_marca_boton") ? marca : v("color_boton"));
+    st.setProperty("--login-font-title", `'${v("fuente_titulos")}'`);
+    st.setProperty("--login-font", `'${v("fuente_textos")}'`);
+    const [rc, rb] = radios[v("bordes")] || radios.suave;
+    st.setProperty("--login-r-card", rc); st.setProperty("--login-r-btn", rb);
+    st.setProperty("--login-shade", (Number(v("oscurecer_foto")) / 100).toFixed(2));
+    st.setProperty("--login-photo", foto ? `url("${foto}")` : "none");
+    art.className = `auth-art estilo-${v("estilo")}` + (v("animacion") ? "" : " quieto");
+    f.elements.color_desde.disabled = v("usar_marca"); f.elements.color_boton.disabled = v("usar_marca_boton");
+    const [kt, kb] = textos[vista];
+    const nombre = "{{ gym_settings.display_name|escapejs }}";
+    art.querySelector('[data-tema="titulo"]').textContent = v(kt) || (vista === "app" ? nombre : "");
+    art.querySelector('[data-tema="bajada"]').textContent = v(kb);
+    esc.querySelector('[data-tema="form-titulo"]').textContent = vista === "app" ? "Ingresá" : "Ingresar";
+    esc.querySelector('[data-tema="form-bajada"]').textContent = vista === "app" ? "Alumnos y entrenadores del gimnasio." : "Staff del gimnasio.";
+    esc.querySelector(".lp-alta").hidden = vista !== "app";
+    const cards = art.querySelector(".l-cards");
+    cards.classList.toggle("oculto", !v("mostrar_tarjetas"));
+    let html = "";
+    for (let i = 1; i <= 3; i++) {
+      const t = v(`t${i}_titulo`).trim(); if (!t) continue;
+      const ic = iconos[v(`t${i}_icono`)] ? v(`t${i}_icono`) : "star";
+      html += `<div class="glass g${i}"><span class="gi" style="background:${esc_(v(`t${i}_color`))}"><svg><use href="#i-${ic}"/></svg></span>` +
+        `<span><b>${esc_(t)}</b>${v(`t${i}_texto`) ? `<small>${esc_(v(`t${i}_texto`))}</small>` : ""}</span></div>`;
+    }
+    cards.innerHTML = html;
+  }
+  function escalar() { const s = frame.clientWidth / 1280; esc.style.transform = `scale(${s})`; frame.style.height = `${780 * s}px`; }
+  f.addEventListener("input", pintar); f.addEventListener("change", pintar);
+  f.elements.login_image?.addEventListener("change", (e) => { const a = e.target.files[0]; if (a) { foto = URL.createObjectURL(a); f.elements.estilo.value = "foto"; pintar(); } });
+  document.querySelectorAll("[data-vista]").forEach((b) => b.addEventListener("click", () => {
+    vista = b.dataset.vista; document.querySelectorAll("[data-vista]").forEach((x) => x.classList.toggle("on", x === b)); pintar(); }));
+  addEventListener("resize", escalar); escalar(); pintar();
+})();
+</script>
+{% endblock %}

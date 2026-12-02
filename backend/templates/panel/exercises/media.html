@@ -1,0 +1,83 @@
+{% extends "panel/base.html" %}
+{% block title %}Fotos y videos · {{ e.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ e.name }}</h1><p>Fotos y videos que ven los alumnos en su rutina y mientras entrenan. Arrastrá las tarjetas para cambiar el orden.</p></div>
+  <div class="row"><a class="btn" href="{% url 'panel:ejercicios_update' e.pk %}">Editar ejercicio</a><a class="btn" href="{% url 'panel:ejercicios_list' %}">← Ejercicios</a></div>
+</div>
+
+<div class="grid g2 media-alta">
+  <form method="post" enctype="multipart/form-data" class="card stack">{% csrf_token %}
+    <h3>Subir fotos o videos</h3>
+    <label class="dropzone" id="dz">
+      <input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime">
+      <svg><use href="#i-image"/></svg>
+      <b>Arrastrá acá o tocá para elegir</b>
+      <small>Fotos hasta {{ max_imagen }} MB · videos cortos (MP4, WEBM, MOV) hasta {{ max_video }} MB</small>
+      <span class="dz-files" id="dzFiles"></span>
+    </label>
+    <div class="field"><label>Descripción (opcional)</label><input class="input" name="caption" maxlength="120" placeholder="Ej: vista lateral, bajar controlado"></div>
+    <button class="btn primary">Subir</button>
+  </form>
+  <form method="post" class="card stack">{% csrf_token %}
+    <h3>Pegar un link</h3>
+    <p class="muted" style="margin:0">YouTube y Vimeo se ven dentro de la app, sin salir. Ideal para videos largos.</p>
+    <div class="field"><label>Link</label><input class="input" name="url" type="url" placeholder="https://www.youtube.com/watch?v=…" required></div>
+    <div class="field"><label>Descripción (opcional)</label><input class="input" name="caption" maxlength="120"></div>
+    <button class="btn primary"><svg><use href="#i-link"/></svg>Agregar link</button>
+  </form>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-head"><h3>Cargados ({{ items|length }} de {{ max_items }})</h3></div>
+  {% if items %}
+  <div class="media-grid" id="mediaGrid">
+    {% for m in items %}
+    <div class="media-item{% if m.id %} movible{% endif %}" {% if m.id %}draggable="true" data-id="{{ m.id }}"{% endif %}>
+      <div class="media-vista">
+        {% if m.kind == 'image' %}<img src="{{ m.src }}" alt="" loading="lazy">
+        {% elif m.kind == 'video' %}<video src="{{ m.src }}" controls preload="metadata" playsinline></video>
+        {% elif m.kind == 'embed' %}<iframe src="{{ m.embed }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>
+        {% else %}<a class="media-link" href="{{ m.src }}" target="_blank" rel="noopener"><svg><use href="#i-link"/></svg>Abrir link</a>{% endif %}
+      </div>
+      <div class="media-pie">
+        <span><b>{% if m.kind == 'image' %}Foto{% elif m.kind == 'video' %}Video{% elif m.kind == 'embed' %}YouTube / Vimeo{% else %}Link{% endif %}</b>{% if m.caption %}<small>{{ m.caption }}</small>{% elif not m.id %}<small>Cargado en la ficha del ejercicio</small>{% endif %}</span>
+        {% if m.id %}<form method="post" action="{% url 'panel:exercise_media_delete' e.pk m.id %}">{% csrf_token %}
+          <button class="btn sm danger" onclick="return confirm('¿Eliminar?')" aria-label="Eliminar"><svg><use href="#i-trash"/></svg></button></form>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <form method="post" action="{% url 'panel:exercise_media_order' e.pk %}" id="ordenForm" hidden>{% csrf_token %}<input type="hidden" name="ids"></form>
+  {% else %}
+  <div class="empty"><svg><use href="#i-play"/></svg><p>Todavía no hay fotos ni videos. Los alumnos ven solo las indicaciones escritas.</p></div>
+  {% endif %}
+</div>
+<script>
+(() => {
+  const dz = document.getElementById("dz"), input = dz.querySelector("input"), lista = document.getElementById("dzFiles");
+  const mostrar = () => { lista.textContent = [...input.files].map((f) => f.name).join(" · "); dz.classList.toggle("con", input.files.length > 0); };
+  input.addEventListener("change", mostrar);
+  ["dragenter", "dragover"].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add("sobre"); }));
+  ["dragleave", "drop"].forEach((t) => dz.addEventListener(t, () => dz.classList.remove("sobre")));
+  dz.addEventListener("drop", (e) => { e.preventDefault(); input.files = e.dataTransfer.files; mostrar(); });
+
+  const grid = document.getElementById("mediaGrid"), form = document.getElementById("ordenForm");
+  if (!grid || !form) return;
+  let arrastrado = null;
+  grid.addEventListener("dragstart", (e) => { arrastrado = e.target.closest(".movible"); arrastrado?.classList.add("arrastrando"); });
+  grid.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    const sobre = e.target.closest(".movible");
+    if (!arrastrado || !sobre || sobre === arrastrado) return;
+    const r = sobre.getBoundingClientRect();
+    sobre.parentNode.insertBefore(arrastrado, e.clientX > r.left + r.width / 2 ? sobre.nextSibling : sobre);
+  });
+  grid.addEventListener("dragend", () => {
+    arrastrado?.classList.remove("arrastrando"); arrastrado = null;
+    form.ids.value = [...grid.querySelectorAll(".movible")].map((x) => x.dataset.id).join(",");
+    form.submit();
+  });
+})();
+</script>
+{% endblock %}

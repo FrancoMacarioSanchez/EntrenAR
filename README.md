@@ -28,6 +28,21 @@ entrenar/
 └── frontend/           PWA React + Vite (se compila dentro de backend/pwa_dist)
 ```
 
+## Novedades (diciembre 2026)
+
+- **Apariencia del login** (Panel → Administración → Apariencia del login): cada gimnasio elige el estilo del fondo
+  (escena con parallax, foto o color), colores, tipografías, bordes, textos y hasta 3 tarjetas flotantes con ícono, con
+  vista previa en vivo. Aplica al login de la app, al del panel, a la activación de cuenta y al formulario de alta.
+  Se guarda en `GymSettings.login_theme` (ver `apps/core/login_theme.py`).
+- **Solicitudes de alta** (`/alta/`, público): el futuro alumno completa sus datos y elige un plan. Recepción la revisa
+  en Socios → Solicitudes de alta; al aceptarla se crea el socio (o se usa el existente con ese DNI), su acceso a la
+  app (usuario y contraseña inicial: DNI) y la membresía con su primer cargo. Se apaga en Configuración → Solicitudes
+  de alta. Tiene límite de 5 por IP y por hora y una trampa para bots. Ver `apps/members/signup.py`.
+- **Fotos y videos de ejercicios**: hasta 12 por ejercicio, subidos (fotos hasta 8 MB, videos hasta
+  `EXERCISE_VIDEO_MAX_MB`, 60 por defecto) o links de YouTube/Vimeo que se ven dentro de la app. Se cargan en el
+  panel (Ejercicios → «Fotos y videos») o desde la app del entrenador; el alumno los ve en su rutina y con el botón ▶
+  mientras entrena. nginx admite 80 MB solo en esas dos rutas (ver `deploy/nginx/entrenar.conf`).
+
 ## Puesta en marcha (local)
 
 Requisitos: Python 3.12+, Node 20+, Docker (solo para PostgreSQL). Puertos: Django en **8082** (8000, 8080 y 8081 ya los usan Hub, FacturAR y GestionAR) y Postgres en **5434**.
