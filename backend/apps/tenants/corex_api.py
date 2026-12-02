@@ -16,7 +16,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django_tenants.utils import get_public_schema_name, tenant_context
 
-from . import corex_metrics
+from . import corex_db, corex_metrics
 from .models import Gym, SaasPlan
 
 log = logging.getLogger(__name__)
@@ -255,3 +255,54 @@ def plan(request, data, schema):
         return err
     warnings = _apply_plan(g, data.get("plan"), data.get("limites"))
     return JsonResponse({"ok": True, "advertencias": warnings} if warnings else {"ok": True})
+
+
+# ------------------------------------------------------- inspección de la base (solo lectura)
+def _db_off():
+    return None if corex_db.habilitado() else _error("La inspección de la base está apagada en este SaaS", 404)
+
+
+@api(["GET"])
+def db_general(request, data):
+    """Tablas del schema public (gimnasios, dominios, planes…)."""
+    return _db_off() or JsonResponse({"alcance": "general", "tablas": corex_db.resumen(corex_db.modelos(corex_db.apps_compartidas()))})
+
+
+@api(["GET"])
+def db_general_tabla(request, data, tabla):
+    err = _db_off()
+    if err:
+        return err
+    model = corex_db.buscar(tabla, corex_db.modelos(corex_db.apps_compartidas()))
+    if not model:
+        return _error("Tabla inexistente", 404)
+    return JsonResponse(corex_db.filas(model, model._default_manager.all(), request.GET))
+
+
+@api(["GET"])
+def db_tenant(request, data, schema):
+    err = _db_off()
+    if err:
+        return err
+    g, err = _gym_or_404(schema)
+    if err:
+        return err
+    with tenant_context(g):
+        tablas = corex_db.resumen(corex_db.modelos(corex_db.apps_de_tenant()))
+    return JsonResponse({"alcance": "tenant", "tenant": schema, "tablas": tablas})
+
+
+@api(["GET"])
+def db_tenant_tabla(request, data, schema, tabla):
+    err = _db_off()
+    if err:
+        return err
+    g, err = _gym_or_404(schema)
+    if err:
+        return err
+    model = corex_db.buscar(tabla, corex_db.modelos(corex_db.apps_de_tenant()))
+    if not model:
+        return _error("Tabla inexistente", 404)
+    with tenant_context(g):
+        result = corex_db.filas(model, model._default_manager.all(), request.GET)
+    return JsonResponse({**result, "tenant": schema})
