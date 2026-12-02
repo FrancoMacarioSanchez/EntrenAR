@@ -14,6 +14,8 @@ urlpatterns = [
     # Inspección de la base de solo lectura (panel dev del Hub)
     path("db/", v.db_general),
     path("db/<str:tabla>/", v.db_general_tabla),
+    path("db/<str:tabla>/<str:pk>/", v.db_general_fila),
     path("tenants/<str:schema>/db/", v.db_tenant),
     path("tenants/<str:schema>/db/<str:tabla>/", v.db_tenant_tabla),
+    path("tenants/<str:schema>/db/<str:tabla>/<str:pk>/", v.db_tenant_fila),
 ]

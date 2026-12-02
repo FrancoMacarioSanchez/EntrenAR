@@ -1,4 +1,5 @@
 import { Component, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Icon from "./Icon";
 
 export function Loader({ text = "Cargando…" }) {
@@ -71,24 +72,38 @@ export function Stepper({ value, onChange, step = 1, min = 0, suffix = "", input
   );
 }
 
+let hojasAbiertas = 0; // con hojas anidadas el scroll de la página se destraba recién al cerrar la última
+
 export function Sheet({ open, onClose, title, children, tall }) {
   const ref = useRef();
   useEffect(() => {
     if (!open) return;
-    const k = (e) => e.key === "Escape" && onClose?.();
+    const k = (e) => {
+      if (e.key !== "Escape") return;
+      const abiertas = document.querySelectorAll(".sheet");
+      if (abiertas[abiertas.length - 1] === ref.current) onClose?.(); // con hojas anidadas cierra solo la de arriba
+    };
     document.addEventListener("keydown", k);
+    hojasAbiertas += 1;
     document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; };
+    return () => {
+      document.removeEventListener("keydown", k);
+      hojasAbiertas -= 1;
+      if (hojasAbiertas <= 0) { hojasAbiertas = 0; document.body.style.overflow = ""; }
+    };
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Portal en <body>: si se dibuja dentro de la página, un padre con transform/filter lo deja atrapado
+  // (en la vista web quedaba cortado o fuera de lugar).
+  return createPortal(
     <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className={`sheet ${tall ? "tall" : ""}`} ref={ref}>
+      <div className={`sheet ${tall ? "tall" : ""}`} ref={ref} role="dialog" aria-modal="true" aria-label={title || undefined}>
         <div className="sheet-handle" />
-        {title && <div className="sheet-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose}><Icon name="x" /></button></div>}
+        {title && <div className="sheet-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose} aria-label="Cerrar"><Icon name="x" /></button></div>}
         <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

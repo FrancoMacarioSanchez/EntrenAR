@@ -6,13 +6,7 @@
 <style>:root{--brand: {{ gym_settings.primary_color|default:"#ff5a1f" }};}</style></head>
 <body>
 <div class="auth">
-  <div class="auth-art">
-    <div class="row"><b style="font-size:18px">{{ gym_settings.display_name }}</b></div>
-    <div><h1>Bienvenido a EntrenAR.</h1>
-      <p style="opacity:.8;max-width:440px;font-size:17px">Definí tu contraseña y empezá a cargar socios, planes y cobros.</p></div>
-    <small style="opacity:.6">EntrenAR · un producto de CoreX</small>
-    <div class="blob"></div>
-  </div>
+  {% include "panel/_auth_art.html" with titulo="Bienvenido a EntrenAR." bajada="Definí tu contraseña y empezá a cargar socios, planes y cobros." %}
   <div class="auth-form">
     {% if validlink %}
     <form method="post" class="card stack">{% csrf_token %}

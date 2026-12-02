@@ -158,18 +158,57 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
 .stepper input::placeholder { color: var(--ink-3); font-weight: 600; }
 .stepper .suffix { font-size: 12px; color: var(--ink-3); }
 
-/* login */
-.login { min-height: 100dvh; display: flex; flex-direction: column; }
-.login-art { position: relative; overflow: hidden; padding: calc(60px + var(--safe-t)) 26px 50px; background: radial-gradient(120% 90% at 0% 0%, var(--brand), #111 70%); color: #fff; }
-.login-art h1 { font-size: 36px; margin-top: 18px; position: relative; } .login-art p { opacity: .85; margin-top: 8px; position: relative; max-width: 380px; }
-.login-logo { width: 64px; height: 64px; border-radius: 20px; object-fit: cover; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+/* login — escena con parallax (capas .px que se mueven según --px/--py del mouse y --sy del scroll) */
+.login { --px: 0; --py: 0; --sy: 0px; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+.login-art { position: relative; overflow: hidden; isolation: isolate; min-height: 46dvh; padding: calc(48px + var(--safe-t)) 26px 64px;
+  display: flex; flex-direction: column; justify-content: flex-end; color: #fff;
+  background: radial-gradient(130% 100% at 0% 0%, color-mix(in srgb, var(--brand) 90%, #000), #0b0c10 72%); }
+.login-art .px { position: absolute; inset: -60px; pointer-events: none; will-change: transform;
+  transform: translate3d(calc(var(--px) * var(--d) * -1px), calc(var(--py) * var(--d) * -1px + var(--sy) * var(--s)), 0); }
+.l-glow { background: radial-gradient(40% 50% at 75% 30%, color-mix(in srgb, var(--brand) 55%, transparent), transparent 70%); }
+.l-grid { background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.4px); background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(70% 70% at 70% 30%, #000, transparent 75%); mask-image: radial-gradient(70% 70% at 70% 30%, #000, transparent 75%); }
+.login-art .blob { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .6; animation: float 10s ease-in-out infinite; }
+.login-art .b1 { width: 300px; height: 300px; right: -40px; top: 0; background: var(--brand); }
+.login-art .b2 { width: 220px; height: 220px; left: 30%; bottom: -40px; background: #f59e0b; animation-delay: -3s; }
+.login-art .b3 { width: 180px; height: 180px; left: -30px; top: 30%; background: #ec4899; opacity: .35; animation-delay: -6s; }
+.ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.16); }
+.r1 { width: 380px; height: 380px; right: -110px; top: -60px; }
+.r2 { width: 190px; height: 190px; right: 40px; top: 70px; border-color: rgba(255,255,255,.1); border-style: dashed; animation: spin 60s linear infinite; }
+.glass { position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 16px;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 14px 40px rgba(0,0,0,.28); font-size: 13px; line-height: 1.2; white-space: nowrap; animation: bob 7s ease-in-out infinite; }
+.glass b { display: block; font-size: 14px; } .glass small { display: block; opacity: .75; font-size: 11.5px; }
+.gi { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; }
+.gi.fire { background: #f97316; } .gi.gold { background: #eab308; } .gi.ok { background: #16a34a; }
+.g1 { right: 86px; top: 128px; } .g2 { right: 70px; top: 196px; animation-delay: -2.4s; } .g3 { display: none; animation-delay: -4.8s; }
+.login-brand { position: relative; z-index: 1; }
+.login-brand h1 { font-size: 36px; margin-top: 16px; } .login-brand p { opacity: .85; margin-top: 8px; max-width: 380px; }
+.login-logo { width: 64px; height: 64px; border-radius: 20px; object-fit: cover; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .login-logo.letter { background: #fff; color: var(--brand); display: grid; place-items: center; font-size: 30px; font-weight: 900; }
-.blob { position: absolute; border-radius: 50%; filter: blur(40px); opacity: .55; animation: float 9s ease-in-out infinite; }
-.b1 { width: 260px; height: 260px; right: -60px; top: -40px; background: var(--brand); }
-.b2 { width: 200px; height: 200px; left: 40%; bottom: -100px; background: #f59e0b; animation-delay: -3s; }
-.login-form { padding: 26px 22px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 480px; width: 100%; margin: -24px auto 0; background: var(--bg); border-radius: 26px 26px 0 0; position: relative; flex: 1; }
-.login-form.standalone { margin-top: 40px; border-radius: 0; }
-.pass { position: relative; } .pass .icon-btn { position: absolute; right: 6px; top: 7px; }
+.login-side { flex: 1; display: flex; justify-content: center; margin-top: -28px; position: relative; z-index: 2; }
+.login-form { padding: 28px 22px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 480px; width: 100%; background: var(--bg);
+  border-radius: 26px 26px 0 0; animation: in .5s .1s cubic-bezier(.2,.8,.2,1) both; }
+.login-head p { margin-top: 4px; }
+.login-form.standalone { margin: 40px auto 0; border-radius: 0; }
+.pass { position: relative; } .pass .icon-btn { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); }
+@keyframes bob { 50% { translate: 0 -8px; } }
+
+@media (max-width: 380px) { .glass { display: none; } }
+@media (min-width: 900px) {
+  .login { flex-direction: row; }
+  .login-art { flex: 1.25; min-height: 100dvh; padding: 56px 64px; position: sticky; top: 0; height: 100dvh; }
+  .login-brand h1 { font-size: 52px; line-height: 1.02; } .login-brand p { font-size: 18px; max-width: 460px; }
+  .login-logo { width: 76px; height: 76px; border-radius: 24px; }
+  .login-art .b1 { width: 520px; height: 520px; right: 0; top: 40px; } .login-art .b2 { width: 380px; height: 380px; left: 26%; bottom: -80px; }
+  .r1 { width: 640px; height: 640px; right: -140px; top: -40px; } .r2 { width: 300px; height: 300px; right: 120px; top: 150px; }
+  .glass { padding: 12px 18px 12px 12px; font-size: 14px; } .glass b { font-size: 15.5px; }
+  .gi { width: 38px; height: 38px; border-radius: 12px; }
+  .g1 { right: 16%; top: 18%; } .g2 { right: 30%; top: 38%; } .g3 { display: flex; right: 10%; top: 50%; }
+  .login-side { flex: 1; margin: 0; align-items: center; padding: 40px; background: var(--bg); }
+  .login-form { border-radius: 26px; padding: 36px 34px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .login-head h2 { font-size: 28px; }
+}
 
 /* home */
 .hello { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding-top: 6px; }
@@ -500,3 +539,21 @@ small.block, .block { display: block; }
 .ai-blocked { align-items: center; text-align: center; padding: 12px 0; }
 .ai-orb.off { background: var(--surface-2); color: var(--ink-3); animation: none; }
 .ai-blocked .btn { gap: 8px; }
+
+/* ------------------------------------------------------------------ vista web (pantallas anchas)
+   El Sheet se dibuja con un portal en <body>: así ningún padre con transform/filter (animación de la página,
+   barra con blur) lo deja atrapado. En pantallas anchas deja de ser una hoja que sube desde abajo y pasa a ser
+   un diálogo centrado. */
+@media (min-width: 768px) {
+  .sheet-backdrop { align-items: center; padding: 32px 24px; }
+  .sheet { max-width: 560px; max-height: min(86dvh, 860px); border-radius: 24px; padding: 14px 24px 24px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.35); animation: dialog-in .24s cubic-bezier(.2,.9,.25,1) both; }
+  .sheet.tall { height: min(86dvh, 860px); max-width: 720px; }
+  .sheet-handle { display: none; }
+  .sheet .chips-scroll { margin: 10px -24px; padding-left: 24px; }
+  .ae-actions { padding-bottom: 2px; }
+}
+@keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+
+/* botones de ícono dentro de filas: siempre centrados en vertical, aunque la fila alinee el texto arriba */
+.row > .icon-btn, .row > .btn, .row > .chip { align-self: center; }

@@ -257,26 +257,23 @@ def plan(request, data, schema):
     return JsonResponse({"ok": True, "advertencias": warnings} if warnings else {"ok": True})
 
 
-# ------------------------------------------------------- inspección de la base (solo lectura)
+# ------------------------------------------------------- inspección de la base (y edición controlada)
+# GET db/<tabla>/ filas · POST crear · GET db/<tabla>/<pk>/ fila · POST editar o borrar (accion=borrar).
+# Igual con el prefijo tenants/<schema>/. La escritura necesita COREX_DB_EDITABLE = True en settings.
 def _db_off():
     return None if corex_db.habilitado() else _error("La inspección de la base está apagada en este SaaS", 404)
+
+
+def _reply(body_status):
+    body, status = body_status
+    return JsonResponse(body, status=status)
 
 
 @api(["GET"])
 def db_general(request, data):
     """Tablas del schema public (gimnasios, dominios, planes…)."""
-    return _db_off() or JsonResponse({"alcance": "general", "tablas": corex_db.resumen(corex_db.modelos(corex_db.apps_compartidas()))})
-
-
-@api(["GET"])
-def db_general_tabla(request, data, tabla):
-    err = _db_off()
-    if err:
-        return err
-    model = corex_db.buscar(tabla, corex_db.modelos(corex_db.apps_compartidas()))
-    if not model:
-        return _error("Tabla inexistente", 404)
-    return JsonResponse(corex_db.filas(model, model._default_manager.all(), request.GET))
+    return _db_off() or JsonResponse({"alcance": "general", "editable": corex_db.escritura_habilitada(),
+                                      "tablas": corex_db.resumen(corex_db.modelos(corex_db.apps_compartidas()))})
 
 
 @api(["GET"])
@@ -289,20 +286,52 @@ def db_tenant(request, data, schema):
         return err
     with tenant_context(g):
         tablas = corex_db.resumen(corex_db.modelos(corex_db.apps_de_tenant()))
-    return JsonResponse({"alcance": "tenant", "tenant": schema, "tablas": tablas})
+    return JsonResponse({"alcance": "tenant", "tenant": schema, "editable": corex_db.escritura_habilitada(), "tablas": tablas})
 
 
-@api(["GET"])
-def db_tenant_tabla(request, data, schema, tabla):
+def _table(request, data, tabla, schema=None, pk=None):
     err = _db_off()
     if err:
         return err
-    g, err = _gym_or_404(schema)
-    if err:
-        return err
-    model = corex_db.buscar(tabla, corex_db.modelos(corex_db.apps_de_tenant()))
+    g = None
+    if schema is not None:
+        g, err = _gym_or_404(schema)
+        if err:
+            return err
+    model = corex_db.buscar(tabla, corex_db.modelos(corex_db.apps_de_tenant() if g else corex_db.apps_compartidas()))
     if not model:
         return _error("Tabla inexistente", 404)
+
+    def run():
+        qs = model._default_manager.all()
+        if pk is not None:
+            return _reply(corex_db.atender(request.method, data, model, qs, pk=pk))
+        if request.method == "POST":
+            return _reply(corex_db.atender("POST", data, model, qs))
+        body = corex_db.filas(model, qs, request.GET)
+        return JsonResponse({**body, "tenant": schema} if schema else body)
+
+    if g is None:
+        return run()
     with tenant_context(g):
-        result = corex_db.filas(model, model._default_manager.all(), request.GET)
-    return JsonResponse({**result, "tenant": schema})
+        return run()
+
+
+@api(["GET", "POST"])
+def db_general_tabla(request, data, tabla):
+    return _table(request, data, tabla)
+
+
+@api(["GET", "POST"])
+def db_general_fila(request, data, tabla, pk):
+    return _table(request, data, tabla, pk=pk)
+
+
+@api(["GET", "POST"])
+def db_tenant_tabla(request, data, schema, tabla):
+    return _table(request, data, tabla, schema=schema)
+
+
+@api(["GET", "POST"])
+def db_tenant_fila(request, data, schema, tabla, pk):
+    return _table(request, data, tabla, schema=schema, pk=pk)

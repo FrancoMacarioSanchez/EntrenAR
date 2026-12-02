@@ -6,13 +6,7 @@
 <style>:root{--brand: {{ gym_settings.primary_color|default:"#ff5a1f" }};}</style></head>
 <body>
 <div class="auth">
-  <div class="auth-art">
-    <div class="row">{% if gym_settings.logo %}<img src="{{ gym_settings.logo.url }}" style="width:46px;height:46px;border-radius:14px;object-fit:cover">{% endif %}<b style="font-size:18px">{{ gym_settings.display_name }}</b></div>
-    <div><h1>Gestioná tu gimnasio y potenciá a cada alumno.</h1>
-      <p style="opacity:.8;max-width:440px;font-size:17px">Socios, membresías, cobros, CRM, rutinas y progreso, todo en un solo lugar.</p></div>
-    <small style="opacity:.6">EntrenAR · un producto de CoreX</small>
-    <div class="blob"></div>
-  </div>
+  {% include "panel/_auth_art.html" with titulo="Gestioná tu gimnasio y potenciá a cada alumno." bajada="Socios, membresías, cobros, CRM, rutinas y progreso, todo en un solo lugar." %}
   <div class="auth-form">
     <form method="post" class="card stack">{% csrf_token %}
       <h2>Ingresar</h2>

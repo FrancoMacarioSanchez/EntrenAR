@@ -206,6 +206,8 @@ OFF_USER_AGENT = env("OFF_USER_AGENT", "EntrenAR/1.0 (soporte@corex.com.ar)")
 
 # Hub -> EntrenAR: token que el Hub manda en /corex/v1/ (= "API token" del servicio EntrenAR en el Hub)
 COREX_AGENT_TOKEN = env("COREX_AGENT_TOKEN", "") or env("HUB_API_TOKEN", "")
+# Panel dev del Hub: permitir crear/editar/borrar filas de esta base (solo superusuarios del Hub). Apagado por defecto.
+COREX_DB_EDITABLE = os.environ.get("COREX_DB_EDITABLE", "0").strip().lower() in ("1", "true", "yes", "si", "sí")
 HUB_SSO_SECRET = env("HUB_SSO_SECRET", "")
 HUB_SSO_MAX_AGE = int(env("HUB_SSO_MAX_AGE", "60"))
 # EntrenAR -> Hub: URL base del Hub y "token de ingesta" del servicio (lo muestra `corex_setup entrenar`)
