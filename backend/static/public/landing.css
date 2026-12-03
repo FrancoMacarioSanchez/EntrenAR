@@ -191,6 +191,10 @@ section.block { padding: 120px 0; position: relative; }
 .price h3 { margin: 0; font-family: var(--display); font-size: 24px; }
 .price .amt { font-family: var(--display); font-size: 52px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
 .price .amt small { font-size: 16px; color: var(--mute); letter-spacing: 0; font-weight: 600; }
+.price .anual { margin: -6px 0 0; color: var(--mute); font-size: 14px; }
+.price .anual b { color: var(--lime); font-weight: 700; }
+.price .anual-link { text-align: center; color: var(--mute); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; margin-top: -6px; }
+.price .anual-link:hover { color: #fff; }
 .price ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; color: #c9ced8; font-size: 15px; }
 .price li::before { content: "✓"; color: var(--lime); font-weight: 900; margin-right: 10px; }
 .price li.no { color: #5c636f; } .price li.no::before { content: "—"; color: #5c636f; }

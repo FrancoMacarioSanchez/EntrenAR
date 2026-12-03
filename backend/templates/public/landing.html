@@ -18,7 +18,7 @@
 <nav class="nav" id="nav">
   <a href="#" class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg></i><b>Entren<span>AR</span></b></a>
   <div class="nav-links"><a href="#funciones">Funciones</a><a href="#avatar">Avatar 3D</a><a href="#app">La app</a><a href="#equipo">Equipo</a><a href="#precios">Precios</a><a href="#faq">Preguntas</a></div>
-  <a class="btn primary sm" href="{% url 'signup' %}">Probar gratis</a>
+  <a class="btn primary sm" href="{{ signup_url }}">Probar gratis</a>
 </nav>
 
 <!-- HERO -->
@@ -30,7 +30,7 @@
       <h1 class="disp rv d1">Tu gimnasio <span class="stroke">en orden.</span><br>Tus alumnos <em>progresando.</em></h1>
       <p class="lead rv d2">Socios, cuotas, cobros con Mercado Pago, facturación y CRM en un panel. Y una app donde tus alumnos registran cada serie, baten récords y siguen su progreso, aunque no haya señal en el gimnasio.</p>
       <div class="ctas rv d3">
-        <a class="btn primary" href="{% url 'signup' %}">Empezar prueba gratis <span class="arrow">→</span></a>
+        <a class="btn primary" href="{{ signup_url }}">Empezar prueba gratis <span class="arrow">→</span></a>
         <a class="btn ghost" href="#app">Ver la app</a>
       </div>
       <div class="trust rv d3">
@@ -299,20 +299,14 @@
       <div class="price rv {% if forloop.counter == 2 %}hl{% endif %} {% cycle '' 'd1' 'd2' %}">
         {% if forloop.counter == 2 %}<span class="badge">El más elegido</span>{% endif %}
         <h3>{{ p.name }}</h3>
-        <div class="amt">{{ p.price_monthly|money }}<small> /mes</small></div>
-        <ul>
-          <li>{% if p.max_members %}Hasta {{ p.max_members }} socios activos{% else %}Socios ilimitados{% endif %}</li>
-          <li>{% if p.max_staff %}{{ p.max_staff }} usuarios de staff{% else %}Staff ilimitado{% endif %}</li>
-          <li>App para alumnos y entrenadores con avatar 3D</li>
-          <li>Permisos a medida por empleado</li>
-          <li class="{% if p.features.mercadopago is False %}no{% endif %}">Cobros con Mercado Pago</li>
-          <li class="{% if p.features.crm is False %}no{% endif %}">CRM, retención y campañas</li>
-          <li class="{% if p.features.arca is False %}no{% endif %}">Facturación electrónica ARCA</li>
-        </ul>
-        <a class="btn {% if forloop.counter == 2 %}primary{% else %}ghost{% endif %}" href="{% url 'signup' %}?plan={{ p.pk }}">Empezar con {{ p.name }}</a>
+        <div class="amt">{% if p.free %}Gratis{% else %}{{ p.price_monthly|money }}<small> /mes</small>{% endif %}</div>
+        {% if p.price_yearly and not p.free %}<p class="anual">o {{ p.price_yearly|money }} al año{% if p.saving %} · <b>ahorrás {{ p.saving }}%</b>{% endif %}</p>{% endif %}
+        <ul>{% for l in p.lines %}<li>{{ l }}</li>{% endfor %}</ul>
+        <a class="btn {% if forloop.counter == 2 %}primary{% else %}ghost{% endif %}" href="{{ p.url }}">{% if p.free %}Empezar gratis{% else %}Elegir {{ p.name }}{% endif %}</a>
+        {% if p.url_yearly %}<a class="anual-link" href="{{ p.url_yearly }}">Pagar anual</a>{% endif %}
       </div>
       {% empty %}
-      <div class="price hl"><h3>Prueba gratis</h3><p style="color:#aeb5c1">Creá tu gimnasio y probá todas las funciones.</p><a class="btn primary" href="{% url 'signup' %}">Empezar</a></div>
+      <div class="price hl"><h3>Prueba gratis</h3><p style="color:#aeb5c1">Creá tu gimnasio y probá todas las funciones.</p><a class="btn primary" href="{{ signup_url }}">Empezar</a></div>
       {% endfor %}
     </div>
   </div>
@@ -342,7 +336,7 @@
   <div class="cta rv">
     <h2 class="disp">Probalo 14 días gratis.</h2>
     <p>Creá tu cuenta, cargá tus planes y mañana tus alumnos ya están entrenando con la app.</p>
-    <a class="btn light" href="{% url 'signup' %}">Crear mi gimnasio gratis <span class="arrow">→</span></a>
+    <a class="btn light" href="{{ signup_url }}">Crear mi gimnasio gratis <span class="arrow">→</span></a>
   </div>
 </section>
 
