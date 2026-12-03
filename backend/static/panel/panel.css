@@ -327,6 +327,14 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
 .dropzone.sobre { transform: scale(1.01); }
 .dropzone.con { border-style: solid; border-color: var(--ok); }
 .dz-files { font-size: 13px; color: var(--ok); font-weight: 600; }
+.dz-prev { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dz-prev:empty { display: none; }
+.dz-prev > img, .dz-prev > video { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: #0b0d11; }
+.media-vista > img.zoomable { cursor: zoom-in; }
+.zoom-dlg { border: 0; padding: 0; background: transparent; max-width: min(1100px, 94vw); max-height: 92vh; overflow: visible; }
+.zoom-dlg::backdrop { background: rgba(5,6,10,.88); backdrop-filter: blur(6px); }
+.zoom-dlg img { display: block; max-width: 100%; max-height: 84vh; border-radius: 12px; margin: 0 auto; }
+.zoom-dlg .btn { display: flex; margin: 12px auto 0; }
 .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .media-item { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); transition: transform .2s, box-shadow .2s, opacity .2s; }
 .media-item.movible { cursor: grab; } .media-item.arrastrando { opacity: .45; transform: scale(.97); }

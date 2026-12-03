@@ -111,7 +111,7 @@ def set_json(s):
     return {"id": s.pk, "client_uuid": str(s.client_uuid), "exercise": s.exercise_id, "exercise_name": s.exercise.name,
             "routine_exercise": s.routine_exercise_id, "set_number": s.set_number, "reps": s.reps,
             "weight": f(s.weight), "duration_seconds": s.duration_seconds, "distance_m": s.distance_m,
-            "to_failure": s.to_failure, "rpe": f(s.rpe), "is_warmup": s.is_warmup, "e1rm": s.e1rm}
+            "to_failure": s.to_failure, "rpe": f(s.rpe), "rir": s.rir, "is_warmup": s.is_warmup, "e1rm": s.e1rm}
 
 
 def session_json(s, with_sets=True):

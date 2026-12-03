@@ -169,6 +169,7 @@ class SetLog(models.Model):
     distance_m = models.PositiveIntegerField(null=True, blank=True)
     to_failure = models.BooleanField(default=False)
     rpe = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    rir = models.PositiveSmallIntegerField("Reps en reserva", null=True, blank=True)
     is_warmup = models.BooleanField(default=False)
     client_uuid = models.UUIDField(default=uuid.uuid4, unique=True)
     created_at = models.DateTimeField(default=timezone.now)

@@ -3,7 +3,7 @@ import { mmss } from "../lib/format";
 import Icon from "./Icon";
 
 // Temporizador de descanso flotante (vibra y suena al terminar).
-export default function RestTimer({ seconds, startedAt, onDone, onAdd }) {
+export default function RestTimer({ seconds, startedAt, onDone, onAdd, next, entreEjercicios }) {
   const [now, setNow] = useState(Date.now());
   const fired = useRef(false);
   useEffect(() => {
@@ -33,7 +33,11 @@ export default function RestTimer({ seconds, startedAt, onDone, onAdd }) {
     <div className={`rest ${left <= 0 ? "done" : ""}`}>
       <div className="rest-bar" style={{ transform: `scaleX(${pct})` }} />
       <Icon name="timer" />
-      <div className="rest-txt"><small>{left <= 0 ? "¡A la próxima serie!" : "Descanso"}</small><b>{mmss(left)}</b></div>
+      <div className="rest-txt">
+        <small>{left <= 0 ? (entreEjercicios ? "¡Al próximo ejercicio!" : "¡A la próxima serie!") : entreEjercicios ? "Descanso entre ejercicios" : "Descanso"}</small>
+        <b>{mmss(left)}</b>
+        {next && <small className="rest-next">Sigue: {next}</small>}
+      </div>
       <button className="chip" onClick={() => onAdd?.(15)}>+15s</button>
       <button className="chip" onClick={onDone}>Saltar</button>
     </div>

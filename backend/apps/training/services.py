@@ -111,7 +111,7 @@ def last_performance(member, exercise_id, before_session=None):
     if not s:
         return None
     sets = [{"set_number": x.set_number, "reps": x.reps, "weight": float(x.weight) if x.weight is not None else None,
-             "to_failure": x.to_failure, "rpe": float(x.rpe) if x.rpe is not None else None}
+             "to_failure": x.to_failure, "rpe": float(x.rpe) if x.rpe is not None else None, "rir": x.rir}
             for x in s.sets.filter(exercise_id=exercise_id, is_warmup=False).order_by("set_number")]
     return {"date": s.date, "sets": sets}
 
@@ -180,7 +180,7 @@ def save_session(member, data):
             "exercise_id": s["exercise"], "routine_exercise_id": s.get("routine_exercise") or None,
             "set_number": s.get("set_number") or 1, "reps": s.get("reps"), "weight": _dec(s.get("weight")),
             "duration_seconds": s.get("duration_seconds"), "distance_m": s.get("distance_m"),
-            "to_failure": bool(s.get("to_failure")), "rpe": _dec(s.get("rpe")),
+            "to_failure": bool(s.get("to_failure")), "rpe": _dec(s.get("rpe")), "rir": _rir(s.get("rir")),
             "is_warmup": bool(s.get("is_warmup")), "created_at": _dt(s.get("created_at")) or timezone.now(),
         }
         log, was_created = SetLog.objects.update_or_create(client_uuid=s["client_uuid"], session=session,
@@ -191,6 +191,15 @@ def save_session(member, data):
     if new_records or achievements:
         _notify_trainer(member, session, new_records)
     return session, new_records, achievements
+
+
+def _rir(v):
+    """Reps en reserva: entero de 0 a 10; cualquier otra cosa se descarta."""
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if 0 <= n <= 10 else None
 
 
 def _notify_trainer(member, session, records):

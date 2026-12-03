@@ -15,6 +15,7 @@
       <b>Arrastrá acá o tocá para elegir</b>
       <small>Fotos hasta {{ max_imagen }} MB · videos cortos (MP4, WEBM, MOV) hasta {{ max_video }} MB</small>
       <span class="dz-files" id="dzFiles"></span>
+      <span class="dz-prev" id="dzPrev"></span>
     </label>
     <div class="field"><label>Descripción (opcional)</label><input class="input" name="caption" maxlength="120" placeholder="Ej: vista lateral, bajar controlado"></div>
     <button class="btn primary">Subir</button>
@@ -35,7 +36,7 @@
     {% for m in items %}
     <div class="media-item{% if m.id %} movible{% endif %}" {% if m.id %}draggable="true" data-id="{{ m.id }}"{% endif %}>
       <div class="media-vista">
-        {% if m.kind == 'image' %}<img src="{{ m.src }}" alt="" loading="lazy">
+        {% if m.kind == 'image' %}<img src="{{ m.src }}" alt="{{ m.caption }}" loading="lazy" class="zoomable" title="Ver grande">
         {% elif m.kind == 'video' %}<video src="{{ m.src }}" controls preload="metadata" playsinline></video>
         {% elif m.kind == 'embed' %}<iframe src="{{ m.embed }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>
         {% else %}<a class="media-link" href="{{ m.src }}" target="_blank" rel="noopener"><svg><use href="#i-link"/></svg>Abrir link</a>{% endif %}
@@ -56,11 +57,33 @@
 <script>
 (() => {
   const dz = document.getElementById("dz"), input = dz.querySelector("input"), lista = document.getElementById("dzFiles");
-  const mostrar = () => { lista.textContent = [...input.files].map((f) => f.name).join(" · "); dz.classList.toggle("con", input.files.length > 0); };
+  const prev = document.getElementById("dzPrev");
+  let urls = [];
+  const mostrar = () => {
+    lista.textContent = [...input.files].map((f) => f.name).join(" · ");
+    dz.classList.toggle("con", input.files.length > 0);
+    // vista previa de lo elegido, antes de subirlo
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
+    prev.replaceChildren(...[...input.files].slice(0, 12).map((f) => {
+      const u = URL.createObjectURL(f); urls.push(u);
+      const el = document.createElement(f.type.startsWith("video/") ? "video" : "img");
+      el.src = u; if (el.tagName === "VIDEO") { el.muted = true; el.playsInline = true; el.preload = "metadata"; }
+      el.title = f.name; return el;
+    }));
+  };
   input.addEventListener("change", mostrar);
   ["dragenter", "dragover"].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add("sobre"); }));
   ["dragleave", "drop"].forEach((t) => dz.addEventListener(t, () => dz.classList.remove("sobre")));
   dz.addEventListener("drop", (e) => { e.preventDefault(); input.files = e.dataTransfer.files; mostrar(); });
+
+  // foto en grande al hacer clic
+  const dlg = document.createElement("dialog"); dlg.className = "zoom-dlg";
+  dlg.innerHTML = '<img alt=""><button type="button" class="btn" aria-label="Cerrar">Cerrar</button>';
+  document.body.appendChild(dlg);
+  dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.tagName === "BUTTON") dlg.close(); });
+  document.querySelectorAll("img.zoomable").forEach((img) => img.addEventListener("click", () => {
+    dlg.querySelector("img").src = img.src; dlg.showModal();
+  }));
 
   const grid = document.getElementById("mediaGrid"), form = document.getElementById("ordenForm");
   if (!grid || !form) return;

@@ -249,3 +249,26 @@ class MediaTests(Base):
         alumno = User.objects.create_user("alu", password="x", role=User.Role.STUDENT)
         api.force_authenticate(alumno)
         self.assertEqual(api.post(f"/api/v1/trainer/exercises/{self.ex.pk}/media/", {"url": "https://youtu.be/dQw4w9WgXcQ"}).status_code, 403)
+
+
+# ---------------------------------------------------------------------------- métricas avanzadas
+class MetricasAvanzadasTests(Base):
+    def test_rir_rpe_y_calentamiento(self):
+        import uuid
+
+        from apps.training.services import save_session
+        ex = Exercise.objects.create(name="Press banca", muscle_group="chest")
+        socio = Member.objects.create(first_name="Ana", last_name="Gómez", dni="30111222")
+        u1, u2, u3 = (str(uuid.uuid4()) for _ in range(3))
+        base = {"exercise": ex.pk, "reps": 8, "weight": 60}
+        sesion, _, _ = save_session(socio, {"client_uuid": str(uuid.uuid4()), "date": "2026-12-02", "sets": [
+            {**base, "client_uuid": u1, "set_number": 1, "is_warmup": True, "weight": 40},
+            {**base, "client_uuid": u2, "set_number": 2, "rir": 2, "rpe": 8.5},
+            {**base, "client_uuid": u3, "set_number": 3, "rir": 99},  # fuera de rango: se descarta
+        ]})
+        sets = {str(s.client_uuid): s for s in sesion.sets.all()}
+        self.assertTrue(sets[u1].is_warmup)
+        self.assertEqual((sets[u2].rir, sets[u2].rpe), (2, Decimal("8.5")))
+        self.assertIsNone(sets[u3].rir)
+        from apps.api.data import set_json
+        self.assertEqual(set_json(sets[u2])["rir"], 2)

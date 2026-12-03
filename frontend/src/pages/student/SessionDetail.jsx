@@ -24,8 +24,9 @@ export default function SessionDetail() {
       {s.trainer_feedback && <div className="card tip"><Icon name="msg" size={18} /><span><b>Tu entrenador:</b> {s.trainer_feedback}</span></div>}
       {groupSets(s.sets).map((g) => (
         <div key={g.name} className="card"><h3>{g.name}</h3>
-          {g.sets.map((x) => <div key={x.id} className="li"><span>Serie {x.set_number}</span>
-            <b>{x.weight != null ? `${x.weight} kg × ` : ""}{x.reps ?? ""}{x.duration_seconds ? `${x.duration_seconds}s` : ""}{x.to_failure ? " (fallo)" : ""}</b></div>)}</div>
+          {g.sets.map((x) => <div key={x.id} className="li"><span>{x.is_warmup ? "Calentamiento" : `Serie ${x.set_number}`}</span>
+            <b>{x.weight != null ? `${x.weight} kg × ` : ""}{x.reps ?? ""}{x.duration_seconds ? `${x.duration_seconds}s` : ""}{x.to_failure ? " (fallo)" : ""}
+              {(x.rir != null || x.rpe != null) && <small className="muted">{x.rir != null ? ` · RIR ${x.rir}` : ""}{x.rpe != null ? ` · RPE ${x.rpe}` : ""}</small>}</b></div>)}</div>
       ))}
       {s.notes && <div className="card"><small className="muted">Tus notas</small><p>{s.notes}</p></div>}
     </div>

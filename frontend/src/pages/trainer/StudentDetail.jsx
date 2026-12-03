@@ -127,7 +127,7 @@ export default function StudentDetail() {
           <div className="sec-head"><div><h3>{s.routine_day_name}</h3><small className="muted">{dateShort(s.date)} · {s.sets_count} series · {num(s.volume / 1000, 1)} t{s.duration_min ? ` · ${s.duration_min} min` : ""}</small></div>
             {s.feeling && <span style={{ fontSize: 24 }}>{["😫", "😕", "🙂", "💪", "🔥"][s.feeling - 1]}</span>}</div>
           {groupSets(s.sets).map((g) => <div key={g.name} className="li"><small><b>{g.name}</b></small>
-            <small className="mono right">{g.sets.map((x) => `${x.weight != null ? x.weight + "×" : ""}${x.reps ?? ""}${x.duration_seconds ? x.duration_seconds + "s" : ""}${x.to_failure ? "F" : ""}`).join(" · ")}</small></div>)}
+            <small className="mono right">{g.sets.map((x) => `${x.weight != null ? x.weight + "×" : ""}${x.reps ?? ""}${x.duration_seconds ? x.duration_seconds + "s" : ""}${x.to_failure ? "F" : ""}${x.rir != null ? ` @${x.rir}RIR` : ""}${x.is_warmup ? " (cal.)" : ""}`).join(" · ")}</small></div>)}
           {s.notes && <p className="note"><Icon name="msg" size={14} /> {s.notes}</p>}
           <div className="row" style={{ marginTop: 8 }}>
             <input className="input" placeholder={s.trainer_feedback || "Comentario para el alumno…"} value={fb[s.id] ?? ""} onChange={(e) => setFb({ ...fb, [s.id]: e.target.value })} />
