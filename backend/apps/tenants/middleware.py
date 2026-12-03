@@ -4,7 +4,7 @@ from django.shortcuts import redirect
 
 ALLOWED_PREFIXES = (
     "/static/", "/media/", "/login", "/logout", "/sso/", "/cuenta/suscripcion", "/cuenta/password",
-    "/cuenta/exportar", "/cuenta/activar", "/webhooks/", "/app", "/api/v1/auth/", "/api/v1/me/",
+    "/cuenta/exportar", "/cuenta/activar", "/cuenta/olvide", "/cuenta/restablec", "/webhooks/", "/app", "/api/v1/auth/", "/api/v1/me/",
 )
 
 

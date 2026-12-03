@@ -12,6 +12,19 @@ let seq = 0;
 const k = () => `k${++seq}`;
 const REST = [30, 45, 60, 75, 90, 120, 150, 180, 240];
 
+// [clave, nombre, ayuda]. Las técnicas de «última serie» se marcan solo en la última; el resto, en todas.
+const TECNICAS = [
+  ["drop", "Dropset", "Al terminar la última serie baja ~20 % el peso y sigue sin descanso."],
+  ["restpause", "Rest-pause", "Última serie al fallo, 10-20 s de pausa y más reps con el mismo peso."],
+  ["myo", "Myo-reps", "Serie de activación y mini-series de 3-5 reps con pausas cortas."],
+  ["cluster", "Cluster", "Cada serie se divide en bloques cortos con 10-30 s de pausa."],
+  ["amrap", "AMRAP", "Última serie: todas las reps posibles con buena técnica."],
+  ["negativas", "Negativas", "Bajada lenta y controlada (3-5 s) en todas las series."],
+  ["parciales", "Parciales", "Al llegar al fallo, sumar reps de recorrido parcial."],
+  ["pausa", "Con pausa", "Pausa de 1-3 s en el punto más difícil del movimiento."],
+  ["21s", "21s", "7 reps de la mitad inferior, 7 de la superior y 7 completas."],
+];
+
 function fromRoutine(r) {
   return {
     name: r.name, goal: r.goal, notes: r.notes, member: r.member, member_name: r.member_name, is_template: r.is_template,
@@ -20,6 +33,7 @@ function fromRoutine(r) {
       key: k(), exercise: e.exercise, sets: e.sets, reps_min: e.reps_min ?? "", reps_max: e.reps_max ?? "",
       to_failure: e.to_failure, target_weight: e.target_weight ?? "", rest_seconds: e.rest_seconds || 90, tempo: e.tempo,
       rpe_target: e.rpe_target ?? "", superset_group: e.superset_group, notes: e.notes, duration_seconds: e.duration_seconds ?? "",
+      technique: e.technique || "", rir_target: e.rir_target ?? "",
     })) })),
   };
 }
@@ -80,7 +94,7 @@ export default function RoutineBuilder() {
     const time = ex.tracking === "time" || ex.tracking === "distance_time";
     setDay({ exercises: [...day.exercises, { key: k(), exercise: ex, sets: 3, reps_min: time ? "" : 8, reps_max: time ? "" : 12,
       to_failure: false, target_weight: "", rest_seconds: 90, tempo: "", rpe_target: "", superset_group: "", notes: "",
-      duration_seconds: time ? 45 : "" }] });
+      technique: "", rir_target: "", duration_seconds: time ? 45 : "" }] });
     toast(`${ex.name} agregado`, "success", 1500);
   };
 
@@ -96,6 +110,7 @@ export default function RoutineBuilder() {
         exercise: e.exercise.id, sets: n(e.sets) || 1, reps_min: n(e.reps_min), reps_max: n(e.reps_max), to_failure: e.to_failure,
         target_weight: n(e.target_weight), rest_seconds: n(e.rest_seconds), tempo: e.tempo, rpe_target: n(e.rpe_target),
         superset_group: e.superset_group, notes: e.notes, duration_seconds: n(e.duration_seconds),
+        technique: e.technique || "", rir_target: n(e.rir_target),
       })) })),
     };
     setSaving(true);
@@ -161,8 +176,14 @@ export default function RoutineBuilder() {
                 {REST.map((s) => <option key={s} value={s}>{mmss(s)}</option>)}</select></Field>
               <button className={`toggle ${e.to_failure ? "on" : ""}`} onClick={() => setEx(ei, { to_failure: !e.to_failure })}>Al fallo</button>
             </div>
-            <button className="btn sm ghost" onClick={() => setOpen(exp ? null : e.key)}>{exp ? "Menos opciones" : "Más opciones (tempo, RPE, superserie, notas)"}</button>
+            <button className="btn sm ghost" onClick={() => setOpen(exp ? null : e.key)}>{exp ? "Menos opciones" : `Opciones avanzadas (técnica, tempo, RPE, RIR, superserie)${e.technique ? " · " + TECNICAS.find(([k2]) => k2 === e.technique)?.[1] : ""}`}</button>
             {exp && <div className="bx-grid">
+              <Field label="Técnica avanzada" hint={e.technique ? (TECNICAS.find(([k2]) => k2 === e.technique)?.[2]) : "Dropset, rest-pause, cluster, myo-reps…"}>
+                <select className="input" value={e.technique} onChange={(ev) => setEx(ei, { technique: ev.target.value })}>
+                  <option value="">Ninguna</option>
+                  {TECNICAS.map(([k2, l]) => <option key={k2} value={k2}>{l}</option>)}
+                </select></Field>
+              <Field label="RIR objetivo" hint="Reps que deberían quedar en reserva"><Stepper value={e.rir_target} onChange={(v) => setEx(ei, { rir_target: v === "" ? "" : String(Math.min(10, Number(v) || 0)) })} step={1} inputMode="numeric" /></Field>
               <Field label="Tempo"><input className="input" value={e.tempo} placeholder="3-1-1-0" onChange={(ev) => setEx(ei, { tempo: ev.target.value })} /></Field>
               <Field label="RPE objetivo"><Stepper value={e.rpe_target} onChange={(v) => setEx(ei, { rpe_target: v })} step={0.5} /></Field>
               <Field label="Superserie" hint="Misma letra = se hacen juntos"><input className="input" maxLength={2} value={e.superset_group} onChange={(ev) => setEx(ei, { superset_group: ev.target.value.toUpperCase() })} /></Field>

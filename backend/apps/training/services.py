@@ -6,7 +6,7 @@ from django.db.models import Max
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 
-from .models import Achievement, Exercise, PersonalRecord, Routine, RoutineDay, RoutineExercise, SetLog, WorkoutSession
+from .models import TECNICAS, Achievement, Exercise, PersonalRecord, Routine, RoutineDay, RoutineExercise, SetLog, WorkoutSession
 
 D = Decimal
 
@@ -181,7 +181,8 @@ def save_session(member, data):
             "set_number": s.get("set_number") or 1, "reps": s.get("reps"), "weight": _dec(s.get("weight")),
             "duration_seconds": s.get("duration_seconds"), "distance_m": s.get("distance_m"),
             "to_failure": bool(s.get("to_failure")), "rpe": _dec(s.get("rpe")), "rir": _rir(s.get("rir")),
-            "is_warmup": bool(s.get("is_warmup")), "created_at": _dt(s.get("created_at")) or timezone.now(),
+            "created_at": _dt(s.get("created_at")) or timezone.now(), "tempo": _tempo(s.get("tempo")),
+            **_tipo_y_partes(s),
         }
         log, was_created = SetLog.objects.update_or_create(client_uuid=s["client_uuid"], session=session,
                                                            defaults=defaults)
@@ -191,6 +192,41 @@ def save_session(member, data):
     if new_records or achievements:
         _notify_trainer(member, session, new_records)
     return session, new_records, achievements
+
+
+TIPOS_SERIE = {"normal", "warmup"} | {k for k, _ in TECNICAS}
+
+
+def _tipo_y_partes(s):
+    """Normaliza el tipo de serie y sus partes (drops / mini-series). Acepta el viejo is_warmup."""
+    tipo = s.get("set_type") if s.get("set_type") in TIPOS_SERIE else ("warmup" if s.get("is_warmup") else "normal")
+    partes = []
+    if tipo in ("drop", "restpause", "myo", "cluster"):
+        for p in (s.get("parts") or [])[:10]:
+            if not isinstance(p, dict):
+                continue
+            try:
+                reps = int(p.get("reps"))
+            except (TypeError, ValueError):
+                continue
+            if not 0 < reps <= 200:
+                continue
+            parte = {"reps": reps}
+            try:
+                peso = _dec(p.get("weight")) if tipo == "drop" else None
+            except Exception:
+                peso = None
+            if peso is not None and peso >= 0:
+                parte["weight"] = float(peso)
+            partes.append(parte)
+    return {"set_type": tipo, "is_warmup": tipo == "warmup", "parts": partes}
+
+
+def _tempo(v):
+    """Tempo tipo 3-1-1-0 (4 números 0-9 o X). Cualquier otra cosa se descarta."""
+    import re
+    v = str(v or "").strip().upper().replace(" ", "")
+    return v if re.fullmatch(r"[0-9X](-[0-9X]){2,3}", v) else ""
 
 
 def _rir(v):
@@ -258,6 +294,8 @@ def save_routine(payload, *, trainer=None, routine=None):
                 duration_seconds=e.get("duration_seconds") or None, rest_seconds=e.get("rest_seconds") or 90,
                 tempo=e.get("tempo", "") or "", rpe_target=_dec(e.get("rpe_target")),
                 superset_group=(e.get("superset_group") or "")[:2], notes=e.get("notes", "") or "",
+                technique=e.get("technique") if e.get("technique") in dict(TECNICAS) else "",
+                rir_target=_rir(e.get("rir_target")),
             )
     if routine.member_id and routine.member.user:
         from apps.core.notify import notify
@@ -283,7 +321,7 @@ def routine_payload(r):
                 "exercise": e.exercise_id, "sets": e.sets, "reps_min": e.reps_min, "reps_max": e.reps_max,
                 "to_failure": e.to_failure, "target_weight": e.target_weight, "duration_seconds": e.duration_seconds,
                 "rest_seconds": e.rest_seconds, "tempo": e.tempo, "rpe_target": e.rpe_target,
-                "superset_group": e.superset_group, "notes": e.notes,
+                "superset_group": e.superset_group, "notes": e.notes, "technique": e.technique, "rir_target": e.rir_target,
             } for e in d.exercises.all()],
         } for d in r.days.all()],
     }

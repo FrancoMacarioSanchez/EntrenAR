@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import views_password_reset as pr
 from . import views_addons as ad
 from . import views_appearance as ap
 from . import views
@@ -91,6 +92,9 @@ urlpatterns = [
     path("cuenta/suscripcion/", views.subscription, name="subscription"),
     path("cuenta/password/", views.password_change, name="password"),
     path("cuenta/activar/<uidb64>/<token>/", views.activate_account, name="activate"),
+    path("cuenta/olvide/", pr.pedir, name="password_reset"),
+    path("cuenta/restablecer/<uidb64>/<token>/", pr.confirmar, name="password_reset_confirm"),
+    path("cuenta/restablecida/", pr.listo, name="password_reset_done"),
     path("cuenta/exportar/", views.export_all, name="export"),
 ]
 

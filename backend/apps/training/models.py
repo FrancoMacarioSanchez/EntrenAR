@@ -101,6 +101,21 @@ class RoutineDay(models.Model):
         return f"{self.routine} · {self.name}"
 
 
+TECNICAS = [
+    ("drop", "Dropset"),
+    ("restpause", "Rest-pause"),
+    ("myo", "Myo-reps"),
+    ("cluster", "Cluster"),
+    ("amrap", "AMRAP (máximas reps)"),
+    ("negativas", "Negativas (excéntrica lenta)"),
+    ("parciales", "Parciales"),
+    ("pausa", "Con pausa"),
+    ("21s", "21s"),
+]
+# Técnicas que se aplican solo a la última serie (las demás, a todas).
+TECNICAS_ULTIMA_SERIE = {"drop", "restpause", "myo", "amrap", "parciales"}
+
+
 class RoutineExercise(models.Model):
     day = models.ForeignKey(RoutineDay, on_delete=models.CASCADE, related_name="exercises")
     exercise = models.ForeignKey(Exercise, on_delete=models.PROTECT, related_name="+")
@@ -115,6 +130,8 @@ class RoutineExercise(models.Model):
     tempo = models.CharField(max_length=12, blank=True, help_text="Ej: 3-1-1-0")
     rpe_target = models.DecimalField("RPE objetivo", max_digits=3, decimal_places=1, null=True, blank=True)
     superset_group = models.CharField("superserie", max_length=2, blank=True, help_text="Misma letra = superserie")
+    technique = models.CharField("técnica avanzada", max_length=12, blank=True, choices=TECNICAS)
+    rir_target = models.PositiveSmallIntegerField("RIR objetivo", null=True, blank=True)
     notes = models.CharField("notas", max_length=250, blank=True)
 
     class Meta:
@@ -148,7 +165,7 @@ class WorkoutSession(models.Model):
 
     @property
     def volume(self):
-        return sum(float(s.weight or 0) * (s.reps or 0) for s in self.sets.all() if not s.is_warmup)
+        return sum(s.volume for s in self.sets.all() if not s.is_warmup)
 
     @property
     def duration_min(self):
@@ -171,11 +188,29 @@ class SetLog(models.Model):
     rpe = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
     rir = models.PositiveSmallIntegerField("Reps en reserva", null=True, blank=True)
     is_warmup = models.BooleanField(default=False)
+    set_type = models.CharField("tipo de serie", max_length=12, default="normal",
+                                choices=[("normal", "Normal"), ("warmup", "Calentamiento"), *TECNICAS])
+    tempo = models.CharField(max_length=12, blank=True, help_text="Ej: 3-1-1-0")
+    # Partes extra de la serie: drops [{"weight", "reps"}], mini-series de rest-pause / myo / cluster [{"reps"}].
+    parts = models.JSONField("partes", default=list, blank=True)
     client_uuid = models.UUIDField(default=uuid.uuid4, unique=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ("created_at", "set_number")
+
+    @property
+    def volume(self):
+        """Kg × reps de la serie, sumando drops y mini-series."""
+        base = float(self.weight or 0)
+        total = base * (self.reps or 0)
+        for p in self.parts or []:
+            total += float(p.get("weight") if p.get("weight") not in (None, "") else base) * int(p.get("reps") or 0)
+        return total
+
+    @property
+    def total_reps(self):
+        return (self.reps or 0) + sum(int(p.get("reps") or 0) for p in self.parts or [])
 
     @property
     def e1rm(self):

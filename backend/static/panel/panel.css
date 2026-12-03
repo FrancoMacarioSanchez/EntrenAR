@@ -366,3 +366,13 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .nav a svg { transition: transform .2s; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* ---------------------------------------------------------------- barra de desplazamiento con el color del gimnasio */
+html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--brand) 65%, var(--surface)) var(--bg); }
+[data-theme="dark"] { color-scheme: dark; }
+.side, .modal, .table-wrap, textarea { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--brand) 55%, var(--surface)) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--brand) 60%, var(--surface)); border-radius: 99px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background: var(--brand); }
+.guardar-arriba { align-items: center; }

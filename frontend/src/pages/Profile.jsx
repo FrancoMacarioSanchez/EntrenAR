@@ -36,13 +36,16 @@ export default function Profile() {
 
   return (
     <div className="page-pad stack">
-      <div className="card center profile-head">
-        <button className="avatar-edit" onClick={() => file.current.click()}>
-          <Avatar src={m?.photo || u.avatar} initials={(u.first_name?.[0] || "") + (u.last_name?.[0] || "")} size={92} />
-          <span><Icon name="camera" size={16} /></span></button>
+      <div className="card profile-head">
+        <button className="avatar-edit" onClick={() => file.current.click()} aria-label="Cambiar foto de perfil">
+          <Avatar src={m?.photo || u.avatar} initials={(u.first_name?.[0] || "") + (u.last_name?.[0] || "")} size={76} />
+          <span className="cam"><Icon name="camera" size={14} /></span></button>
         <input type="file" accept="image/*" ref={file} hidden onChange={upload} />
-        <h2>{u.name}</h2>
-        <small className="muted">@{u.username} · {m ? m.goal_label : "Entrenador"}</small>
+        <div className="profile-name">
+          <h2>{u.name}</h2>
+          <small className="muted">@{u.username}</small>
+          <small className="pill">{m ? m.goal_label : "Entrenador"}</small>
+        </div>
       </div>
       {m && <div className="card list">
         <div className="li"><span>DNI</span><b>{m.dni || "—"}</b></div>

@@ -15,6 +15,7 @@
       {% if form.non_field_errors %}<div class="alert bad">Usuario o contraseña incorrectos.</div>{% endif %}
       {% for field in form %}{% include "panel/_field.html" %}{% endfor %}
       <button class="btn primary lg" style="width:100%">Ingresar</button>
+      <a href="/cuenta/olvide/" class="muted" style="align-self:center;font-size:14px">¿Olvidaste tu contraseña?</a>
     </form>
   </div>
 </div>

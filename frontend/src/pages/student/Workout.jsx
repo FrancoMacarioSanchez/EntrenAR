@@ -13,8 +13,15 @@ import { enqueue, onSync, uuid } from "../../lib/sync";
 const KEY = "workout:current";
 const PREFS_KEY = "workout:prefs";
 const FEEL = ["😫", "😕", "🙂", "💪", "🔥"];
-// advanced: RIR, RPE y series de calentamiento. rest: arranca solo el descanso al completar una serie.
+// advanced: RIR, RPE, tempo y tipo de serie (dropset, rest-pause…). rest: arranca solo el descanso al completar una serie.
 const PREFS = { advanced: false, rest: true, restSets: 90, restEx: 120 };
+export const TIPOS = [
+  ["normal", "Normal"], ["warmup", "Calentamiento"], ["drop", "Dropset"], ["restpause", "Rest-pause"], ["myo", "Myo-reps"],
+  ["cluster", "Cluster"], ["amrap", "AMRAP"], ["negativas", "Negativas"], ["parciales", "Parciales"], ["pausa", "Con pausa"], ["21s", "21s"],
+];
+const CORTO = { warmup: "C", drop: "D", restpause: "RP", myo: "MY", cluster: "CL", amrap: "A", negativas: "N", parciales: "P", pausa: "PA", "21s": "21" };
+const CON_PARTES = { drop: "Drop", restpause: "Mini-serie", myo: "Mini-serie", cluster: "Bloque" };
+const ULTIMA_SERIE = ["drop", "restpause", "myo", "amrap", "parciales"];
 
 function newSet(n, rex, last, sug) {
   const prev = last?.sets?.[n - 1];
@@ -22,26 +29,38 @@ function newSet(n, rex, last, sug) {
     client_uuid: uuid(), set_number: n, done: false,
     weight: sug?.weight ?? prev?.weight ?? rex?.target_weight ?? "",
     reps: "", repsHint: prev?.reps ?? rex?.reps_max ?? rex?.reps_min ?? "",
-    to_failure: !!(rex?.to_failure && rex?.sets === n), rpe: "", rir: "", warmup: false, duration_seconds: "",
+    to_failure: !!(rex?.to_failure && rex?.sets === n), rpe: "", rir: "", tipo: "normal", partes: [], duration_seconds: "",
   };
 }
 
+/** Numera de nuevo las series que quedan (las borradas no cuentan). */
+const renumerar = (sets) => { let n = 0; return sets.map((x) => (x.deleted ? x : { ...x, set_number: (n += 1) })); };
+const tipoDe = (x) => x.tipo || (x.warmup ? "warmup" : "normal");
+
 function buildBlocks(day) {
-  return (day?.exercises || []).map((rex) => ({
-    key: `r${rex.id}`, rex, exercise: rex.exercise, last: rex.last, suggestion: rex.suggestion, rest: null,
-    sets: Array.from({ length: rex.sets }, (_, i) => newSet(i + 1, rex, rex.last, rex.suggestion)),
-  }));
+  return (day?.exercises || []).map((rex) => {
+    const sets = Array.from({ length: rex.sets }, (_, i) => newSet(i + 1, rex, rex.last, rex.suggestion));
+    // La técnica que indicó el entrenador ya viene marcada (en la última serie o en todas, según la técnica).
+    if (rex.technique) sets.forEach((x, i) => { if (!ULTIMA_SERIE.includes(rex.technique) || i === sets.length - 1) x.tipo = rex.technique; });
+    return { key: `r${rex.id}`, rex, exercise: rex.exercise, last: rex.last, suggestion: rex.suggestion, rest: null,
+      tempo: rex.tempo || "", sets };
+  });
 }
 
 const tope = (val, max) => (val !== "" && Number(val) > max ? String(max) : val);
 const vivas = (b) => b.sets.filter((s) => !s.deleted);
-const terminado = (b) => { const v = vivas(b); return v.length > 0 && v.every((s) => s.done); };
+const completo = (b) => { const v = vivas(b); return v.length > 0 && v.every((s) => s.done); };
+const terminado = (b) => b.salteado || completo(b);   // salteado también cuenta como resuelto
 const primeraPendiente = (blocks, desde = 0) => {
   for (let k = 0; k < blocks.length; k += 1) {
     const b = blocks[(desde + k) % blocks.length];
-    if (!terminado(b)) return b.key;
+    if (!b.quitado && !terminado(b)) return b.key;
   }
   return null;
+};
+const volumenSerie = (x) => {
+  const base = Number(x.weight) || 0;
+  return base * (Number(x.reps) || 0) + (x.partes || []).reduce((a, p) => a + (p.weight === "" || p.weight == null ? base : Number(p.weight) || 0) * (Number(p.reps) || 0), 0);
 };
 
 export default function Workout() {
@@ -116,7 +135,10 @@ export default function Workout() {
       set_number: s.set_number, reps: s.reps === "" ? null : Number(s.reps), weight: s.weight === "" ? null : Number(s.weight),
       duration_seconds: s.duration_seconds === "" ? null : Number(s.duration_seconds), to_failure: s.to_failure,
       rpe: s.rpe === "" || s.rpe == null ? null : Number(s.rpe), rir: s.rir === "" || s.rir == null ? null : Number(s.rir),
-      is_warmup: !!s.warmup, created_at: s.done_at,
+      set_type: tipoDe(s), is_warmup: tipoDe(s) === "warmup", tempo: b.tempo || "",
+      parts: CON_PARTES[tipoDe(s)] ? (s.partes || []).filter((p) => Number(p.reps) > 0)
+        .map((p) => ({ reps: Number(p.reps), ...(p.weight !== "" && p.weight != null ? { weight: Number(p.weight) } : {}) })) : [],
+      created_at: s.done_at,
     }))),
   }), []);
 
@@ -161,12 +183,50 @@ export default function Workout() {
     const lastSet = b.sets[b.sets.length - 1];
     const ns = newSet(b.sets.length + 1, b.rex, b.last, b.suggestion);
     if (lastSet) { ns.weight = lastSet.weight; ns.repsHint = lastSet.reps || lastSet.repsHint; }
-    return { ...b, sets: [...b.sets, ns] };
+    return { ...b, sets: renumerar([...b.sets, ns]) };
   }) }));
 
   const removeSet = (bi, si) => setW((x) => ({ ...x, blocks: x.blocks.map((b, i) => i !== bi ? b : {
-    ...b, sets: b.sets.map((s, j) => (j === si ? (s.done ? { ...s, deleted: true, done: false } : null) : s)).filter(Boolean),
+    ...b, sets: renumerar(b.sets.map((s, j) => (j === si ? (s.done ? { ...s, deleted: true, done: false } : null) : s)).filter(Boolean)),
   }) }));
+
+  // Partes de la serie (drops, mini-series de rest-pause / myo-reps, bloques de cluster)
+  const addParte = (bi, si) => {
+    const s = w.blocks[bi].sets[si];
+    const prev = s.partes?.length ? s.partes[s.partes.length - 1] : null;
+    const pesoBase = Number(prev?.weight ?? s.weight) || 0;
+    const peso = tipoDe(s) === "drop" && pesoBase ? String(Math.max(0, Math.round(pesoBase * 0.8 / 2.5) * 2.5)) : "";
+    update(bi, si, { partes: [...(s.partes || []), { weight: peso, reps: "" }] });
+  };
+  const setParte = (bi, si, pi, patch) => {
+    const s = w.blocks[bi].sets[si];
+    update(bi, si, { partes: s.partes.map((p, k) => (k === pi ? { ...p, ...patch } : p)) });
+  };
+  const delParte = (bi, si, pi) => {
+    const s = w.blocks[bi].sets[si];
+    update(bi, si, { partes: s.partes.filter((_, k) => k !== pi) });
+  };
+
+  // Saltear o quitar un ejercicio entero
+  const saltear = (bi) => setW((x) => {
+    const blocks = x.blocks.map((b, i) => (i === bi ? { ...b, salteado: true } : b));
+    return { ...x, blocks, open: primeraPendiente(blocks, bi + 1) };
+  });
+  const retomar = (bi) => setW((x) => ({ ...x, open: x.blocks[bi].key,
+    blocks: x.blocks.map((b, i) => (i === bi ? { ...b, salteado: false } : b)) }));
+  const quitar = (bi) => {
+    const b = w.blocks[bi];
+    const hechas = b.sets.filter((s) => s.done).length;
+    if (!confirm(hechas ? `¿Quitar ${b.exercise.name}? Se borran las ${hechas} series que ya cargaste.` : `¿Quitar ${b.exercise.name} de este entrenamiento?`)) return;
+    const blocks = w.blocks.map((bb, i) => (i !== bi ? bb : {
+      ...bb, quitado: true, sets: bb.sets.filter((s) => s.done || s.deleted).map((s) => ({ ...s, done: false, deleted: true })),
+    }));
+    const next = { ...w, blocks, open: w.open === b.key ? primeraPendiente(blocks, bi + 1) : w.open };
+    setW(next);
+    kv.set(KEY, next);
+    if (hechas) enqueue("session", payload(next, false));   // borra en el servidor lo que ya se había guardado
+    toast(`${b.exercise.name} quitado del entrenamiento`);
+  };
 
   const addExercise = (ex) => {
     const key = `e${ex.id}-${Date.now()}`;
@@ -176,11 +236,11 @@ export default function Workout() {
   };
 
   const doFinish = async () => {
-    const done = w.blocks.flatMap((b) => b.sets.filter((s) => s.done && !s.warmup));
+    const done = w.blocks.flatMap((b) => b.sets.filter((s) => s.done && tipoDe(s) !== "warmup"));
     const p = payload(w, true);
     await enqueue("session", p);
     await kv.del(KEY);
-    const vol = done.reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
+    const vol = done.reduce((a, s) => a + volumenSerie(s), 0);
     setSummary({ sets: done.length, volume: Math.round(vol), minutes: Math.round((Date.now() - new Date(w.started_at)) / 60000),
       exercises: w.blocks.filter((b) => b.sets.some((s) => s.done)).length });
     setFinish(false);
@@ -193,9 +253,10 @@ export default function Workout() {
   };
 
   const avance = useMemo(() => {
-    if (!w) return { hechos: 0, total: 0, series: 0, seriesTotal: 0 };
-    const all = w.blocks.flatMap(vivas);
-    return { hechos: w.blocks.filter(terminado).length, total: w.blocks.length,
+    if (!w) return { hechos: 0, total: 0, series: 0, seriesTotal: 0, salteados: 0 };
+    const activos = w.blocks.filter((b) => !b.quitado);
+    const all = activos.filter((b) => !b.salteado).flatMap(vivas);
+    return { hechos: activos.filter(terminado).length, total: activos.length, salteados: activos.filter((b) => b.salteado).length,
       series: all.filter((s) => s.done).length, seriesTotal: all.length };
   }, [w]);
 
@@ -250,13 +311,14 @@ export default function Workout() {
         <div className="wk-meta">
           <div className="wk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={avance.total} aria-valuenow={avance.hechos}>
             <span style={{ width: `${pct * 100}%` }} /></div>
-          <small><b>{avance.hechos}</b>/{avance.total} ejercicios</small>
+          <small><b>{avance.hechos}</b>/{avance.total} ejercicios{avance.salteados ? ` · ${avance.salteados} salteado${avance.salteados > 1 ? "s" : ""}` : ""}</small>
         </div>
       </div>
 
       <div className="page-pad stack">
         {w.blocks.length === 0 && <Empty icon="dumbbell" title="Agregá tu primer ejercicio" />}
         {w.blocks.map((b, bi) => {
+          if (b.quitado) return null;
           const t = b.exercise.tracking;
           const timeOnly = t === "time" || t === "distance_time";
           const abierto = w.open === b.key;
@@ -266,36 +328,51 @@ export default function Workout() {
           const media = b.exercise.media || [];
           const thumb = media.find((m) => m.thumb);
           return (
-            <section key={b.key} className={`card ex-block ${abierto ? "abierto" : ""} ${ok ? "hecho" : ""} ${b.rex?.superset_group ? "superset" : ""}`}>
+            <section key={b.key} className={`card ex-block ${abierto ? "abierto" : ""} ${ok ? "hecho" : ""} ${b.salteado ? "salteado" : ""} ${b.rex?.superset_group ? "superset" : ""}`}>
               <button type="button" className="ex-sum" onClick={() => toggle(b.key)} aria-expanded={abierto}>
                 <span className="ex-thumb">{thumb ? <img src={thumb.thumb} alt="" loading="lazy" /> : <Icon name="dumbbell" size={20} />}
-                  {ok && <i className="ex-ok"><Icon name="check" size={14} stroke={3} /></i>}</span>
+                  {ok && <i className="ex-ok"><Icon name={b.salteado ? "skip" : "check"} size={14} stroke={3} /></i>}</span>
                 <span className="ex-sum-txt">
                   <b>{b.exercise.name}</b>
                   <small>{b.rex?.superset_group ? `Superserie ${b.rex.superset_group} · ` : ""}{b.exercise.muscle_label}
-                    {b.rex ? ` · ${b.rex.sets}×${b.rex.reps_label || "—"}` : ""}</small>
+                    {b.rex ? ` · ${b.rex.sets}×${b.rex.reps_label || "—"}` : ""}{b.rex?.technique_label ? ` · ${b.rex.technique_label}` : ""}</small>
                 </span>
-                <span className={`ex-count ${ok ? "ok" : hechas ? "mid" : ""}`}>{hechas}/{v.length}</span>
+                {b.salteado ? <span className="ex-count">Salteado</span>
+                  : <span className={`ex-count ${ok ? "ok" : hechas ? "mid" : ""}`}>{hechas}/{v.length}</span>}
                 <Icon name="down" size={18} className="ex-chev" />
               </button>
 
-              {abierto && <div className="ex-body">
+              {abierto && b.salteado && <div className="ex-body">
+                <p className="muted">Lo salteaste en este entrenamiento.</p>
+                <div className="ex-foot"><button className="btn sm" onClick={() => retomar(bi)}><Icon name="undo" size={16} />Retomar</button>
+                  <button className="btn sm ghost danger-text" onClick={() => quitar(bi)}><Icon name="trash" size={16} />Quitar</button></div>
+              </div>}
+              {abierto && !b.salteado && <div className="ex-body">
                 <div className="ex-tools">
                   {media.length > 0 && <MediaStrip items={media} />}
                   {(media.length > 0 || b.exercise.instructions) && <button type="button" className="btn sm ghost tec-btn" onClick={() => setTecnica(b.exercise)}>
                     <Icon name="play" size={15} />Técnica</button>}
                 </div>
-                {b.rex && (b.rex.tempo || b.rex.rpe_target) && <small className="muted">{b.rex.tempo ? `Tempo ${b.rex.tempo}` : ""}{b.rex.tempo && b.rex.rpe_target ? " · " : ""}{b.rex.rpe_target ? `RPE objetivo ${b.rex.rpe_target}` : ""}</small>}
+                {b.rex && (b.rex.tempo || b.rex.rpe_target || b.rex.rir_target != null || b.rex.technique_label) && <div className="presc">
+                  {b.rex.technique_label && <span className="tag tec">{b.rex.technique_label}{ULTIMA_SERIE.includes(b.rex.technique) ? " en la última serie" : ""}</span>}
+                  {b.rex.tempo && <span className="tag">Tempo {b.rex.tempo}</span>}
+                  {b.rex.rpe_target && <span className="tag">RPE {b.rex.rpe_target}</span>}
+                  {b.rex.rir_target != null && <span className="tag">RIR {b.rex.rir_target}</span>}
+                </div>}
                 {b.rex?.notes && <p className="note"><Icon name="msg" size={14} /> {b.rex.notes}</p>}
                 {(b.suggestion || b.last) && <div className="hint">
                   {b.last && <small>Última vez ({b.last.date}): {b.last.sets.map((s) => `${s.weight ? s.weight + "×" : ""}${s.reps ?? ""}`).join(" · ")}</small>}
                   {b.suggestion && <small className="sug"><Icon name="fire" size={14} /> {b.suggestion.text}</small>}
                 </div>}
                 <div className="set-grid head"><span>#</span><span>{timeOnly ? "Seg." : "Kg"}</span><span>{timeOnly ? "" : "Reps"}</span><span>Fallo</span><span /></div>
-                {b.sets.map((s, si) => s.deleted ? null : (
-                  <div key={s.client_uuid} className={`set-row ${s.done ? "done" : ""} ${s.warmup ? "warm" : ""}`}>
+                {b.sets.map((s, si) => {
+                  if (s.deleted) return null;
+                  const tipo = tipoDe(s);
+                  return (
+                  <div key={s.client_uuid} className={`set-row ${s.done ? "done" : ""} ${tipo !== "normal" ? `tipo-${tipo}` : ""}`}>
                     <div className={`set-grid ${s.done ? "done" : ""}`}>
-                      <button className="set-n" onClick={() => removeSet(bi, si)} title="Quitar serie">{s.warmup ? "C" : s.set_number}</button>
+                      <button className="set-n" onClick={() => removeSet(bi, si)} title="Quitar serie">
+                        {s.set_number}{CORTO[tipo] && <sup>{CORTO[tipo]}</sup>}</button>
                       {timeOnly
                         ? <Stepper value={s.duration_seconds} onChange={(val) => update(bi, si, { duration_seconds: val })} step={5} inputMode="numeric" placeholder="0" />
                         : <Stepper value={s.weight} onChange={(val) => update(bi, si, { weight: val })} step={b.exercise.equipment === "dumbbell" ? 1 : 2.5} placeholder="0" />}
@@ -306,10 +383,31 @@ export default function Workout() {
                     {prefs.advanced && <div className="set-adv">
                       <div className="adv-f"><span>RIR</span><Stepper value={s.rir} onChange={(val) => update(bi, si, { rir: tope(val, 10) })} step={1} inputMode="numeric" placeholder="–" /></div>
                       <div className="adv-f"><span>RPE</span><Stepper value={s.rpe} onChange={(val) => update(bi, si, { rpe: tope(val, 10) })} step={0.5} placeholder="–" /></div>
-                      <button type="button" className={`chip ${s.warmup ? "on" : ""}`} onClick={() => update(bi, si, { warmup: !s.warmup })} aria-pressed={s.warmup} title="Serie de calentamiento (no cuenta para récords)">Calent.</button>
+                      <select className="input tipo-sel" value={tipo} aria-label="Tipo de serie"
+                        onChange={(e) => update(bi, si, { tipo: e.target.value, warmup: false, partes: CON_PARTES[e.target.value] ? (s.partes || []) : [] })}>
+                        {TIPOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                      </select>
+                    </div>}
+                    {CON_PARTES[tipo] && <div className="partes">
+                      {(s.partes || []).map((pt, pi) => (
+                        <div key={pi} className="parte">
+                          <small>{CON_PARTES[tipo]} {pi + 1}</small>
+                          {tipo === "drop" ? <Stepper value={pt.weight} onChange={(val) => setParte(bi, si, pi, { weight: val })} step={b.exercise.equipment === "dumbbell" ? 1 : 2.5} placeholder="kg" />
+                            : <span className="parte-peso">{s.weight ? `${s.weight} kg` : "mismo peso"}</span>}
+                          <Stepper value={pt.reps} onChange={(val) => setParte(bi, si, pi, { reps: val })} step={1} inputMode="numeric" placeholder="reps" />
+                          <button type="button" className="icon-btn sm" onClick={() => delParte(bi, si, pi)} aria-label="Quitar"><Icon name="x" size={14} /></button>
+                        </div>
+                      ))}
+                      <button type="button" className="chip sm" onClick={() => addParte(bi, si)}><Icon name="plus" size={14} />{tipo === "drop" ? "Agregar drop (−20 %)" : `Agregar ${CON_PARTES[tipo].toLowerCase()}`}</button>
                     </div>}
                   </div>
-                ))}
+                  );
+                })}
+                {prefs.advanced && <div className="tempo-row">
+                  <span><b>Tempo</b><small className="muted"> excéntrica-pausa-concéntrica-pausa</small></span>
+                  <input className="input" value={b.tempo || ""} placeholder="3-1-1-0" inputMode="text" maxLength={9}
+                    onChange={(e) => updateBlock(bi, { tempo: e.target.value.toUpperCase().replace(/[^0-9X-]/g, "") })} aria-label="Tempo" />
+                </div>}
                 <div className="ex-foot">
                   <button className="btn sm ghost" onClick={() => addSet(bi)}><Icon name="plus" size={16} />Agregar serie</button>
                   {prefs.rest && <div className="rest-cfg" title="Descanso entre series de este ejercicio">
@@ -318,6 +416,10 @@ export default function Workout() {
                     <b>{mmss(descansoSeries(b))}</b>
                     <button type="button" onClick={() => updateBlock(bi, { rest: descansoSeries(b) + 15 })} aria-label="Más descanso"><Icon name="plus" size={14} /></button>
                   </div>}
+                </div>
+                <div className="ex-acciones">
+                  <button type="button" className="btn sm ghost" onClick={() => saltear(bi)}><Icon name="skip" size={15} />Saltear</button>
+                  <button type="button" className="btn sm ghost danger-text" onClick={() => quitar(bi)}><Icon name="trash" size={15} />Quitar ejercicio</button>
                 </div>
               </div>}
             </section>
@@ -336,7 +438,7 @@ export default function Workout() {
         <div className="stack">
           <label className="row toggle-row">
             <input type="checkbox" checked={prefs.advanced} onChange={(e) => setPrefs({ advanced: e.target.checked })} />
-            <span><b>Métricas avanzadas</b><small className="muted block">Cargá RIR (repeticiones en reserva), RPE y marcá series de calentamiento.</small></span>
+            <span><b>Opciones avanzadas</b><small className="muted block">RIR, RPE, tempo y tipo de serie: calentamiento, dropset, rest-pause, myo-reps, cluster, AMRAP, negativas, parciales, con pausa y 21s.</small></span>
           </label>
           <label className="row toggle-row">
             <input type="checkbox" checked={prefs.rest} onChange={(e) => setPrefs({ rest: e.target.checked })} />

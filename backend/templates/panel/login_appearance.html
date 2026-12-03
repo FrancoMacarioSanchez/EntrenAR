@@ -3,7 +3,7 @@
 {% block head %}<link href="{{ fuentes_todas }}" rel="stylesheet">{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Apariencia del login</h1><p>Cómo ven el ingreso tus alumnos (app) y tu equipo (panel). Los cambios se ven al instante en la vista previa.</p></div>
-  <div class="row"><a class="btn" href="/app/login" target="_blank" rel="noopener">Ver login de la app</a><a class="btn" href="{% url 'panel:settings' %}">← Configuración</a></div></div>
+  <div class="row"><a class="btn" href="/app/login" target="_blank" rel="noopener">Ver login de la app</a><a class="btn" href="{% url 'panel:settings' %}">← Configuración</a><button class="btn primary" form="lpForm">Guardar apariencia</button></div></div>
 
 <div class="lp-grid">
 <form method="post" enctype="multipart/form-data" id="lpForm" class="stack">{% csrf_token %}

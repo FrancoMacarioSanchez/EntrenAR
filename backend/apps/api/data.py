@@ -83,7 +83,9 @@ def rex_json(request, rex):
             "reps_min": rex.reps_min, "reps_max": rex.reps_max, "reps_label": rex.reps_label,
             "to_failure": rex.to_failure, "target_weight": f(rex.target_weight),
             "duration_seconds": rex.duration_seconds, "rest_seconds": rex.rest_seconds, "tempo": rex.tempo,
-            "rpe_target": f(rex.rpe_target), "superset_group": rex.superset_group, "notes": rex.notes}
+            "rpe_target": f(rex.rpe_target), "superset_group": rex.superset_group, "notes": rex.notes,
+            "technique": rex.technique, "technique_label": rex.get_technique_display() if rex.technique else "",
+            "rir_target": rex.rir_target}
 
 
 def routine_json(request, r, member=None, with_perf=False):
@@ -111,7 +113,9 @@ def set_json(s):
     return {"id": s.pk, "client_uuid": str(s.client_uuid), "exercise": s.exercise_id, "exercise_name": s.exercise.name,
             "routine_exercise": s.routine_exercise_id, "set_number": s.set_number, "reps": s.reps,
             "weight": f(s.weight), "duration_seconds": s.duration_seconds, "distance_m": s.distance_m,
-            "to_failure": s.to_failure, "rpe": f(s.rpe), "rir": s.rir, "is_warmup": s.is_warmup, "e1rm": s.e1rm}
+            "to_failure": s.to_failure, "rpe": f(s.rpe), "rir": s.rir, "is_warmup": s.is_warmup, "e1rm": s.e1rm,
+            "set_type": s.set_type, "set_type_label": s.get_set_type_display() if s.set_type != "normal" else "",
+            "tempo": s.tempo, "parts": s.parts}
 
 
 def session_json(s, with_sets=True):

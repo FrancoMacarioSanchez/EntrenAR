@@ -45,6 +45,8 @@ class NutritionProfile(models.Model):
     fat_g = models.PositiveIntegerField("grasas (g)", null=True, blank=True)
     is_custom = models.BooleanField("metas fijadas por el entrenador", default=False)
     trainer_notes = models.TextField("indicaciones del entrenador", blank=True)
+    water_ml = models.PositiveIntegerField("meta de agua (ml)", null=True, blank=True,
+                                           help_text="Vacío = se calcula con el peso (35 ml por kg).")
     ai_daily_limit = models.PositiveSmallIntegerField(
         "análisis con IA por día (propio)", null=True, blank=True,
         help_text="Vacío = el límite del gimnasio. 0 = sin análisis con IA para este socio.")
@@ -166,3 +168,19 @@ class SavedMealItem(MealItemBase):
 
     class Meta:
         ordering = ("pk",)
+
+
+class WaterLog(models.Model):
+    """Cada vaso / botella que el alumno registra (una fila por toma, así se puede deshacer)."""
+    member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name="water_logs", verbose_name="socio")
+    date = models.DateField("fecha", db_index=True)
+    ml = models.PositiveIntegerField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ("created_at",)
+        verbose_name = "registro de agua"
+        verbose_name_plural = "registros de agua"
+
+    def __str__(self):
+        return f"{self.member} · {self.ml} ml · {self.date}"

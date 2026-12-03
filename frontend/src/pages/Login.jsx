@@ -105,6 +105,7 @@ export default function Login() {
               <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}><Icon name={show ? "x" : "info"} size={18} /></button></div></label>
           {err && <div className="alert bad">{err}</div>}
           <button className="btn primary lg block" disabled={busy}>{busy ? "Ingresando…" : "Ingresar"}</button>
+          <a className="forgot-link" href="/cuenta/olvide/?app=1">¿Olvidaste tu contraseña?</a>
           <small className="muted center">¿Primera vez? Tu usuario y contraseña inicial es tu DNI. Si no funciona, pedilo en recepción.</small>
           {gym?.signup_enabled && !checkin && (
             <a className="signup-link" href="/alta/"><Icon name="user" size={18} /><span><b>¿Todavía no sos socio?</b><small>Pedí tu alta online y elegí tu plan</small></span><Icon name="next" size={18} /></a>

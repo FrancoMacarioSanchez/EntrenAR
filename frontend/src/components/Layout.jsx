@@ -33,6 +33,10 @@ export default function Layout() {
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
 
+  // Botón «volver» para iPhone/iPad (la app instalada no tiene botón atrás) y para cualquier pantalla interna.
+  const enRaiz = tabs.some(([to]) => to === loc.pathname) || loc.pathname.startsWith("/entrenar");
+  const volver = () => (window.history.state?.idx > 0 ? nav(-1) : nav("/"));
+
   const switchMode = () => {
     const m = trainerMode ? "student" : "trainer";
     localStorage.setItem("entrenar.mode", m); setMode(m); nav("/");
@@ -41,6 +45,7 @@ export default function Layout() {
   return (
     <div className="shell">
       <header className="top">
+        {!enRaiz && <button className="icon-btn back-btn" onClick={volver} aria-label="Volver"><Icon name="back" /></button>}
         <button className="brand-btn" onClick={() => nav("/")}>
           {gym?.logo ? <img src={gym.logo} alt="" /> : <span className="brand-dot">{gym?.name?.[0] || "E"}</span>}
           <b>{gym?.name || "EntrenAR"}</b>

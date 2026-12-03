@@ -24,12 +24,18 @@ class MemberForm(StyledModelForm):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.fields["trainer"].queryset = User.objects.filter(role=User.Role.TRAINER, is_active=True)
+        # Obligatorios para todos los socios (en la base siguen siendo opcionales por los socios viejos).
+        for campo in ("dni", "email", "birth_date"):
+            self.fields[campo].required = True
+            self.fields[campo].widget.attrs["required"] = True
         if self.instance.pk:
             self.fields.pop("create_app_access")
 
     def clean_dni(self):
-        dni = (self.cleaned_data.get("dni") or "").strip().replace(".", "")
-        return dni or None
+        dni = (self.cleaned_data.get("dni") or "").strip().replace(".", "").replace(" ", "").upper()
+        if not dni.isalnum() or not 6 <= len(dni) <= 12:   # admite pasaportes de socios extranjeros
+            raise forms.ValidationError("Ingresá el DNI sin puntos ni espacios.")
+        return dni
 
 
 class SellMembershipForm(StyledForm):

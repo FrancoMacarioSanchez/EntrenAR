@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon";
 import InstallPrompt from "../../components/InstallPrompt";
 import { Ring } from "../../components/ui";
+import WaterCard from "../../components/WaterCard";
 import { kv } from "../../lib/db";
 import { ago, dateShort, greeting, num } from "../../lib/format";
 import { useApi } from "../../lib/hooks";
@@ -78,6 +79,8 @@ export default function Home() {
           <Icon name="next" />
         </Link>
       )}
+
+      <WaterCard />
 
       {gym?.welcome_message && !p?.sessions_total && <div className="card tip"><Icon name="info" size={18} />{gym.welcome_message}</div>}
 

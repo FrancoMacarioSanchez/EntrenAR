@@ -60,7 +60,22 @@ def lead_detail(request, pk):
         elif action == "stage":
             move_lead(lead, request.POST.get("stage"), request.user)
         elif action == "convert":
-            member = convert_lead(lead, request.user, dni=request.POST.get("dni") or None)
+            from datetime import date
+
+            from apps.members.models import Member
+            dni = (request.POST.get("dni") or "").strip().replace(".", "").replace(" ", "").upper()
+            email = (request.POST.get("email") or "").strip()
+            try:
+                nacimiento = date.fromisoformat(request.POST.get("birth_date") or "")
+            except ValueError:
+                nacimiento = None
+            error = ("Para pasarlo a socio completá DNI, email y fecha de nacimiento." if not (dni and email and nacimiento)
+                     else "El DNI va sin puntos ni espacios." if not dni.isalnum()
+                     else "Ya hay un socio con ese DNI." if Member.objects.filter(dni=dni).exists() else "")
+            if error:
+                messages.error(request, error)
+                return redirect("panel:lead_detail", pk=pk)
+            member = convert_lead(lead, request.user, dni=dni, email=email, birth_date=nacimiento)
             messages.success(request, f"{member} ahora es socio. Vendele su primera membresía.")
             return redirect(f"/membresias/vender/?member={member.pk}" + (f"&plan={lead.interest_id}" if lead.interest_id else ""))
         return redirect("panel:lead_detail", pk=pk)

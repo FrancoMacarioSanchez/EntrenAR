@@ -55,6 +55,8 @@ def sell_membership(member, plan, *, start_date=None, discount_percent=0, user=N
     charges = [Charge.objects.create(
         member=member, membership=m, kind=Charge.Kind.MEMBERSHIP, amount=m.final_price,
         concept=f"{plan.name} {start_date:%d/%m} al {m.end_date:%d/%m/%Y}", due_date=start_date,
+        # Un plan sin cargo (o 100 % de descuento) queda saldado: no hay nada que cobrar.
+        status=Charge.Status.PAID if m.final_price <= 0 else Charge.Status.PENDING,
     )]
     if charge_enrollment is None:
         charge_enrollment = cfg.enrollment_fee > 0 and member.memberships.count() == 1
@@ -62,9 +64,10 @@ def sell_membership(member, plan, *, start_date=None, discount_percent=0, user=N
         charges.append(Charge.objects.create(member=member, kind=Charge.Kind.ENROLLMENT, amount=cfg.enrollment_fee,
                                              concept="Matrícula", due_date=start_date))
     payments = []
-    if pay_method is not None:
-        total = sum(c.amount for c in charges)
-        payments = pay_charges(member, money(pay_amount if pay_amount not in (None, "") else total), pay_method,
+    total = sum(c.amount for c in charges)
+    pagado = money(pay_amount) if pay_amount not in (None, "") else total
+    if pay_method is not None and pagado > 0:   # con $0 no hay pago que registrar
+        payments = pay_charges(member, pagado, pay_method,
                                user=user, charges=charges)
     if member.status != member.Status.ACTIVE:
         member.status = member.Status.ACTIVE

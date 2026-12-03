@@ -2,8 +2,9 @@
 {% block title %}{% if obj %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
 {% block content %}
 <div class="page-head"><div><a href="{{ list_url }}"><small>← Staff y permisos</small></a>
-  <h1>{% if obj %}{{ obj }}{% else %}Nuevo usuario del staff{% endif %}</h1></div></div>
-<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <h1>{% if obj %}{{ obj }}{% else %}Nuevo usuario del staff{% endif %}</h1></div>
+  <div class="row guardar-arriba"><a class="btn ghost" href="{{ list_url }}">Cancelar</a><button class="btn primary" form="form-principal">Guardar</button></div></div>
+<form method="post" enctype="multipart/form-data" id="form-principal">{% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
   {% if form.non_field_errors %}<div class="alert bad">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   <div class="card"><h3 style="margin-bottom:14px">Datos</h3><div class="form-grid">
