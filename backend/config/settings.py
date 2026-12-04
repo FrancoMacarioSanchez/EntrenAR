@@ -172,13 +172,10 @@ CORS_ALLOWED_ORIGIN_REGEXES = [r"^http://([a-z0-9-]+\.)?localhost:5173$"]
 CORS_ALLOW_CREDENTIALS = True
 
 # ---------------------------------------------------------------- Email
-EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-EMAIL_HOST = env("EMAIL_HOST", "")
-EMAIL_PORT = int(env("EMAIL_PORT", "587"))
-EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "EntrenAR <no-reply@corex.com.ar>")
+# Sin EMAIL_HOST los mails solo se imprimen en el log. Probar con: python manage.py probar_email tu@mail.com
+from apps.core.correo_config import configuracion as _correo  # noqa: E402
+
+globals().update(_correo(env, env_bool, "EntrenAR", "no-responder@corexit.tech", "apps.core.correo_saliente"))
 
 # ---------------------------------------------------------------- Web Push (VAPID)
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", "")
@@ -249,7 +246,6 @@ ADMINS = [("CoreX", a.strip()) for a in env("ADMINS", "").split(",") if a.strip(
 if ADMINS:
     LOGGING["handlers"]["mail_admins"] = {"class": "django.utils.log.AdminEmailHandler", "level": "ERROR"}
     LOGGING["loggers"]["django.request"] = {"handlers": ["mail_admins"], "level": "ERROR", "propagate": True}
-SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # ---------------------------------------------------------------- seguridad (producción)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024   # fotos de comidas
