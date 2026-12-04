@@ -474,10 +474,11 @@ export default function Workout() {
   );
 }
 
-export function ExercisePicker({ open, onClose, onPick }) {
+export function ExercisePicker({ open, onClose, onPick, initialQuery = "" }) {
   const { data } = useApi(open ? "/exercises/" : null);
   const [q, setQ] = useState("");
   const [g, setG] = useState("");
+  useEffect(() => { if (open) setQ(initialQuery); }, [open, initialQuery]);
   const list = (data?.results || []).filter((e) => (!g || e.muscle_group === g) &&
     (!q || e.name.toLowerCase().includes(q.toLowerCase())));
   const groups = [...new Map((data?.results || []).map((e) => [e.muscle_group, e.muscle_label])).entries()];

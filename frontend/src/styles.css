@@ -350,6 +350,7 @@ textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: ver
 .student-head { display: flex; gap: 14px; align-items: center; }
 .active-border { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent); }
 .bx-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.bx-missing { border: 1.5px dashed var(--bad); }
 .bx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-bottom: 8px; }
 .bx.superset { border-left: 4px solid var(--brand); }
 .toggle { height: 46px; border-radius: 13px; border: 1px solid var(--line); font-weight: 800; }

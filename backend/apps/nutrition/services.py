@@ -78,9 +78,36 @@ def ai_status(request):
     return {"limit": limit, "used": used, "configured": configured, "available": reason is None, "reason": reason}
 
 
-def ai_used_today(user):
+def ai_used_today(user, kind=None):
     start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
-    return AIRequest.objects.filter(user=user, created_at__gte=start).exclude(status=AIRequest.Status.ERROR).count()
+    qs = AIRequest.objects.filter(user=user, created_at__gte=start).exclude(status=AIRequest.Status.ERROR)
+    if kind:
+        qs = qs.filter(kind=kind)
+    return qs.count()
+
+
+def trainer_ai_status(request):
+    """Estado de las rutinas por voz para el entrenador. Usa el mismo plug-in de IA del gimnasio (tope mensual y
+    facturación compartidos) con el límite diario del gimnasio aplicado a cada entrenador. Mismos reason que ai_status.
+    """
+    from apps.tenants.ai_billing import budget_reached
+
+    from . import gemini
+    addon = ai_addon(request)
+    limit = max(0, addon.effective_daily_limit) if addon and addon.enabled else 0
+    used = ai_used_today(request.user, kind=AIRequest.Kind.ROUTINE)
+    configured = gemini.is_configured() or settings.DEBUG
+    if not addon or not addon.enabled or limit <= 0:
+        reason = "not_enabled"
+    elif not configured:
+        reason = "not_configured"
+    elif budget_reached(addon):
+        reason = "budget"
+    elif used >= limit:
+        reason = "limit"
+    else:
+        reason = None
+    return {"limit": limit, "used": used, "configured": configured, "available": reason is None, "reason": reason}
 
 
 # ------------------------------------------------------------------ perfil y metas
