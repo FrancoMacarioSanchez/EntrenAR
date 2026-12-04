@@ -68,11 +68,12 @@ export async function compressImage(file, max = 768, quality = 0.82) {
 }
 
 // Dictado por voz (Chrome / Android / Safari reciente). Devuelve null si el navegador no lo soporta.
-export function createDictation({ onText, onEnd }) {
+// continuous: sigue escuchando entre pausas (para dictados largos, como una rutina) hasta llamar a stop().
+export function createDictation({ onText, onEnd, continuous = false }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
   const rec = new SR();
-  rec.lang = "es-AR"; rec.interimResults = true; rec.continuous = false;
+  rec.lang = "es-AR"; rec.interimResults = true; rec.continuous = continuous;
   rec.onresult = (e) => onText(Array.from(e.results).map((r) => r[0].transcript).join(" "));
   rec.onend = () => onEnd?.();
   rec.onerror = () => onEnd?.();

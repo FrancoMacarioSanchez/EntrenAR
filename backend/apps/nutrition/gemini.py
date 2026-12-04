@@ -107,7 +107,7 @@ def analyze(image=None, mime="image/jpeg", text="", hint=""):
                                          "demo": True}
         raise GeminiError("El análisis con IA no está configurado en este servidor.")
 
-    from google.genai import errors, types
+    from google.genai import types
 
     prompt = "Analizá esta comida." if image else f"La persona escribió lo que comió: «{text}»"
     if hint:
@@ -116,11 +116,26 @@ def analyze(image=None, mime="image/jpeg", text="", hint=""):
     if image:
         parts.append(types.Part.from_bytes(data=image, mime_type=mime))
     parts.append(prompt)
+    return call(parts, SYSTEM, SCHEMA, max_output_tokens=4096, messages={
+        "timeout": "La IA tardó demasiado en responder. Probá de nuevo en un momento o cargá la comida a mano.",
+        "failed": "No se pudo analizar la comida. Probá de nuevo o cargala a mano.",
+        "bad_json": "La IA no pudo interpretar la comida. Probá con otra foto o escribila.",
+    })
+
+
+def call(parts, system, schema, *, max_output_tokens=4096, messages=None):
+    """Llamada genérica a Gemini con salida JSON estricta. Devuelve (data, meta).
+
+    messages: textos para el usuario en caso de error ("timeout", "failed", "bad_json").
+    """
+    from google.genai import errors, types
+
+    messages = messages or {}
     config = types.GenerateContentConfig(
-        system_instruction=SYSTEM,
+        system_instruction=system,
         response_mime_type="application/json",
-        response_json_schema=SCHEMA,
-        max_output_tokens=4096,
+        response_json_schema=schema,
+        max_output_tokens=max_output_tokens,
     )
     if hasattr(types, "AutomaticFunctionCallingConfig"):  # no usamos herramientas: apaga AFC
         config.automatic_function_calling = types.AutomaticFunctionCallingConfig(disable=True)
@@ -155,16 +170,18 @@ def analyze(image=None, mime="image/jpeg", text="", hint=""):
         if code == 429:
             raise GeminiError("La IA está saturada en este momento. Probá de nuevo en un minuto.") from last_error
         if code in (503, 504) or not isinstance(last_error, errors.APIError):
-            raise GeminiError("La IA tardó demasiado en responder. Probá de nuevo en un momento "
-                              "o cargá la comida a mano.") from last_error
-        raise GeminiError("No se pudo analizar la comida. Probá de nuevo o cargala a mano.") from last_error
+            raise GeminiError(messages.get("timeout") or "La IA tardó demasiado en responder. "
+                              "Probá de nuevo en un momento.") from last_error
+        raise GeminiError(messages.get("failed") or "No se pudo completar el pedido a la IA. "
+                          "Probá de nuevo.") from last_error
     latency = int((time.monotonic() - t0) * 1000)
 
     try:
         data = json.loads(resp.text or "")
     except (TypeError, ValueError) as e:
         log.warning("Gemini devolvió algo que no es JSON: %r", (resp.text or "")[:300])
-        raise GeminiError("La IA no pudo interpretar la comida. Probá con otra foto o escribila.") from e
+        raise GeminiError(messages.get("bad_json") or "La IA devolvió una respuesta inválida. "
+                          "Probá de nuevo.") from e
     usage = getattr(resp, "usage_metadata", None)
     meta = {
         "model": used_model,

@@ -4,14 +4,18 @@ from datetime import timedelta
 from django.db.models import Max, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 
 from apps.core.models import GymSettings
 from apps.core.notify import notify
 from apps.members.models import Member, MemberNote
+from apps.nutrition.api import AIThrottle
+from apps.nutrition.models import AIRequest
+from apps.nutrition.services import trainer_ai_status
+from apps.training import ai_draft
 from apps.training.models import Exercise, PersonalRecord, Routine, WorkoutSession
-from apps.training.services import duplicate_routine, exercise_history, save_routine
+from apps.training.services import duplicate_routine, exercise_history, exercise_library, save_routine
 
 from . import data as J
 from .permissions import IsTrainer
@@ -199,6 +203,66 @@ def routine_duplicate(request, pk):
     r = duplicate_routine(src, member=member, trainer=request.user, as_template=bool(request.data.get("as_template")),
                           name=request.data.get("name"))
     return Response(J.routine_json(request, r), status=201)
+
+
+class RoutineAIThrottle(AIThrottle):
+    """Limita solo la generación (POST); consultar el estado (GET) no cuenta."""
+
+    def allow_request(self, request, view):
+        return request.method != "POST" or super().allow_request(request, view)
+
+
+_AI_REASON = {
+    "not_enabled": (403, "Las rutinas por voz usan el complemento de IA, que no está activado en este gimnasio."),
+    "budget": (403, "La IA del gimnasio está pausada hasta el mes que viene (se llegó al tope de gasto)."),
+    "not_configured": (503, "La IA todavía no está configurada en este servidor."),
+}
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsTrainer])
+@throttle_classes([RoutineAIThrottle])
+def routine_ai_draft(request):
+    """GET: si el entrenador puede usar el dictado. POST {text}: borrador de rutina para revisar en el armador."""
+    status = trainer_ai_status(request)
+    if request.method == "GET":
+        return Response({"ai": status})
+    reason = status["reason"]
+    if reason in _AI_REASON:
+        code, msg = _AI_REASON[reason]
+        return Response({"detail": msg, "reason": reason, "ai": status}, status=code)
+    if reason == "limit":
+        return Response({"detail": f"Ya usaste las {status['limit']} rutinas por voz de hoy. Mañana se renuevan.",
+                         "reason": "limit", "ai": status}, status=429)
+    text = str(request.data.get("text") or "").strip()
+    if len(text) < 10:
+        return Response({"detail": "Dictá o escribí la rutina con un poco más de detalle."}, status=400)
+    if len(text) > 3000:
+        return Response({"detail": "El dictado es demasiado largo (máx. 3000 caracteres). Dividilo en partes."},
+                        status=400)
+
+    exercises = list(exercise_library())
+    req = AIRequest(user=request.user, kind=AIRequest.Kind.ROUTINE, input_text=text)
+    try:
+        ai, meta = ai_draft.generate(text, exercises)
+    except ai_draft.GeminiError as e:
+        req.status, req.error = AIRequest.Status.ERROR, str(e)[:300]
+        req.save()
+        return Response({"detail": str(e)}, status=502)
+
+    from apps.tenants.ai_billing import record_usage
+    record_usage(getattr(request, "tenant", None), meta["tokens_in"], meta["tokens_out"])
+    req.model, req.result = meta["model"], ai
+    req.tokens_in, req.tokens_out, req.latency_ms = meta["tokens_in"], meta["tokens_out"], meta["latency_ms"]
+    draft = ai_draft.build_draft(ai, exercises, lambda e: J.exercise_json(request, e)) if ai.get("is_routine") else None
+    if not draft or not draft["days"]:
+        req.status = AIRequest.Status.NOT_FOOD  # "no reconocido": no cuenta como error, sí consumió tokens
+        req.save()
+        return Response({"detail": "No pudimos armar una rutina con ese dictado. Nombrá los ejercicios con sus "
+                                   "series y repeticiones, por ejemplo: «Día A: sentadilla 4 de 8, prensa 3 de 12».",
+                         "ai": trainer_ai_status(request)}, status=422)
+    req.save()
+    return Response({"draft": draft, "demo": meta.get("demo", False), "ai": trainer_ai_status(request)})
 
 
 # ------------------------------------------------------------------ ejercicios

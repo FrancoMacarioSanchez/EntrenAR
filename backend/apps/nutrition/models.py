@@ -73,6 +73,7 @@ class AIRequest(models.Model):
     class Kind(models.TextChoices):
         PHOTO = "photo", "Foto"
         TEXT = "text", "Texto / voz"
+        ROUTINE = "rutina", "Rutina por voz (entrenador)"
 
     class Status(models.TextChoices):
         OK = "ok", "Analizado"

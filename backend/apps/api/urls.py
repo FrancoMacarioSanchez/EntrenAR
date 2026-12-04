@@ -51,6 +51,7 @@ urlpatterns = [
     path("trainer/exercises/<int:pk>/media/<int:media_id>/", t.exercise_media_delete),
     path("trainer/sessions/<int:pk>/feedback/", t.session_feedback),
     path("routines/", t.routines),
+    path("routines/ai-draft/", t.routine_ai_draft),
     path("routines/<int:pk>/", t.routine_detail),
     path("routines/<int:pk>/duplicate/", t.routine_duplicate),
 
