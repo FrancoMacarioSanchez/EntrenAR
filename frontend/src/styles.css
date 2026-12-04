@@ -523,6 +523,35 @@ small.block, .block:not(.btn) { display: block; } /* .btn.block sigue siendo fle
 .dictate textarea { height: auto; padding: 12px 56px 12px 14px; resize: none; line-height: 1.4; }
 .dictate .mic { position: absolute; right: 8px; bottom: 8px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
 .dictate .mic.on { background: var(--bad); border-color: var(--bad); color: #fff; animation: orb 1.2s infinite; }
+.stack > small { display: block; }
+/* Dictar rutina */
+.voice-hero { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); }
+.voice-status { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.voice-status b { font-size: 15px; display: flex; align-items: center; gap: 7px; }
+.voice-status small { display: block; line-height: 1.35; }
+.voice-hero .pill { align-self: flex-start; }
+.voice-mic { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 0;
+  background: var(--brand); box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 35%, transparent); transition: transform .15s, background .2s; }
+.voice-mic:active { transform: scale(.94); }
+.voice-mic.on { background: var(--bad); box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 35%, transparent); animation: voice-pulse 1.4s infinite; }
+@keyframes voice-pulse { 70% { box-shadow: 0 0 0 16px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.voice-text { position: relative; }
+.voice-text textarea { height: auto; resize: none; line-height: 1.45; padding: 12px 14px 34px; }
+.voice-clear { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px;
+  border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 650; }
+.voice-tips { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.voice-tips-head { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: none; border: 0; color: var(--ink-2); font-weight: 650; font-size: 13.5px; text-align: left; }
+.voice-tips-head svg:last-child { margin-left: auto; }
+.voice-tips-body { padding: 0 12px 12px; }
+.voice-tips-body ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.voice-tips-body li b { display: block; font-size: 13.5px; }
+.voice-tips-body li small { display: block; }
+.voice-example { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.voice-example small { display: block; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 10.5px; margin-bottom: 4px; }
+.voice-foot { text-align: center; }
+@media (prefers-reduced-motion: reduce) { .voice-mic.on, .rec-dot { animation: none; } }
 .food-search { display: flex; flex-direction: column; gap: 10px; }
 .food-search .search-box { display: flex; align-items: center; gap: 8px; }
 .food-search .search-box > .icon { position: absolute; left: 13px; color: var(--ink-3); }

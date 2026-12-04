@@ -68,16 +68,72 @@ export async function compressImage(file, max = 768, quality = 0.82) {
 }
 
 // Dictado por voz (Chrome / Android / Safari reciente). Devuelve null si el navegador no lo soporta.
-// continuous: sigue escuchando entre pausas (para dictados largos, como una rutina) hasta llamar a stop().
-export function createDictation({ onText, onEnd, continuous = false }) {
+// onText recibe todo lo dictado desde start() (confirmado + lo que se está reconociendo).
+// continuous: sigue escuchando entre pausas hasta llamar a stop(). En vez del modo continuo nativo (que en
+// Android repite frases y que Chrome corta solo tras un silencio) se reinicia una sesión corta cada vez que termina.
+// onError recibe un mensaje legible cuando el dictado no puede seguir (permiso denegado, sin red, sin micrófono).
+const DICTATION_ERRORS = {
+  "not-allowed": "Permití el uso del micrófono en el navegador para dictar.",
+  "service-not-allowed": "Permití el uso del micrófono en el navegador para dictar.",
+  "audio-capture": "No se encontró un micrófono.",
+  network: "El dictado necesita conexión a internet.",
+  "language-not-supported": "Tu navegador no permite dictar en español.",
+};
+
+export const dictationSupported = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+export function createDictation({ onText, onEnd, onError, continuous = false }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
-  const rec = new SR();
-  rec.lang = "es-AR"; rec.interimResults = true; rec.continuous = continuous;
-  rec.onresult = (e) => onText(Array.from(e.results).map((r) => r[0].transcript).join(" "));
-  rec.onend = () => onEnd?.();
-  rec.onerror = () => onEnd?.();
-  return rec;
+  let finals = "";      // texto confirmado de sesiones anteriores y de la actual
+  let stopped = false;
+  let rec = null;
+  let fails = [];       // reinicios fallidos recientes, para no entrar en bucle
+
+  const emit = (interim = "") => onText([finals, interim].filter(Boolean).join(" ").replace(/\s+/g, " ").trim());
+  const finish = () => { if (rec) { rec.onend = rec.onerror = rec.onresult = null; } rec = null; onEnd?.(); };
+
+  const session = () => {
+    const r = new SR();
+    r.lang = "es-AR"; r.interimResults = true; r.continuous = false;
+    let heard = false;
+    r.onresult = (e) => {
+      heard = true;
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript.trim();
+        if (!t) continue;
+        if (e.results[i].isFinal) finals = finals ? `${finals} ${t}` : t;
+        else interim = interim ? `${interim} ${t}` : t;
+      }
+      emit(interim);
+    };
+    r.onerror = (e) => {
+      const msg = DICTATION_ERRORS[e.error];
+      if (msg) { stopped = true; onError?.(msg); }
+    };
+    r.onend = () => {
+      emit();
+      if (stopped || !continuous) { finish(); return; }
+      const now = Date.now();
+      fails = heard ? [] : fails.filter((t) => now - t < 4000).concat(now);
+      if (fails.length > 3) { finish(); return; }   // se corta enseguida una y otra vez: no insistir
+      try { rec = session(); rec.start(); } catch { finish(); }
+    };
+    return r;
+  };
+
+  return {
+    start() {
+      stopped = false; finals = ""; fails = [];
+      rec = session();
+      try { rec.start(); } catch { onError?.("No se pudo iniciar el dictado. Probá de nuevo."); finish(); }
+    },
+    stop() {
+      stopped = true;
+      try { rec?.stop(); } catch { finish(); }
+    },
+  };
 }
 
 export const barcodeSupported = () => "BarcodeDetector" in window;
