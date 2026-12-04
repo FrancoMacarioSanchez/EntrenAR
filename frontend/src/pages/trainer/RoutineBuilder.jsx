@@ -61,7 +61,7 @@ export default function RoutineBuilder() {
   const [saving, setSaving] = useState(false);
   const [memberPick, setMemberPick] = useState(false);
   const [voice, setVoice] = useState(false);
-  const [draftInfo, setDraftInfo] = useState(null); // { warnings, demo } del último borrador por voz
+  const [draftInfo, setDraftInfo] = useState(null); // { warnings, transcript, demo } del último borrador por voz
   const [fix, setFix] = useState(null); // key del ejercicio sin catálogo que se está resolviendo
   const [creating, setCreating] = useState(null); // { key, name, muscle_group, tracking }
 
@@ -117,7 +117,7 @@ export default function RoutineBuilder() {
     setR({ ...r, name: r.name.trim() ? r.name : d.name, goal: r.goal.trim() ? r.goal : d.goal,
       notes: r.notes.trim() ? r.notes : d.notes, days: mapDays(d.days) });
     setDi(0); setOpen(null); setVoice(false);
-    setDraftInfo({ warnings: d.warnings || [], demo });
+    setDraftInfo({ warnings: d.warnings || [], transcript: d.transcript || "", demo });
     toast(d.unmatched_count ? `Borrador listo. Revisá ${d.unmatched_count} ejercicio(s) marcado(s).` : "Borrador listo. Revisalo y guardá.",
       d.unmatched_count ? "info" : "success");
   };
@@ -181,6 +181,9 @@ export default function RoutineBuilder() {
             <button className="icon-btn" onClick={() => setDraftInfo(null)} aria-label="Cerrar"><Icon name="x" size={16} /></button></div>
           <small className="muted">Revisá series, repeticiones y descansos antes de guardar.{unresolved ? ` Hay ${unresolved} ejercicio(s) que no están en el catálogo.` : ""}</small>
           {draftInfo.warnings.map((w, i) => <small key={i}>• {w}</small>)}
+          {draftInfo.transcript && (
+            <details className="voice-transcript"><summary>Lo que entendió la IA</summary><p>{draftInfo.transcript}</p></details>
+          )}
         </div>
       )}
 

@@ -223,7 +223,11 @@ _AI_REASON = {
 @permission_classes([IsTrainer])
 @throttle_classes([RoutineAIThrottle])
 def routine_ai_draft(request):
-    """GET: si el entrenador puede usar el dictado. POST {text}: borrador de rutina para revisar en el armador."""
+    """GET: si el entrenador puede usar el dictado.
+
+    POST {text} o multipart {audio, text?}: borrador de rutina para revisar en el armador. Con audio, Gemini lo
+    transcribe (español, inglés o mezclado) y text es una aclaración opcional.
+    """
     status = trainer_ai_status(request)
     if request.method == "GET":
         return Response({"ai": status})
@@ -235,7 +239,21 @@ def routine_ai_draft(request):
         return Response({"detail": f"Ya usaste las {status['limit']} rutinas por voz de hoy. Mañana se renuevan.",
                          "reason": "limit", "ai": status}, status=429)
     text = str(request.data.get("text") or "").strip()
-    if len(text) < 10:
+    upload = request.FILES.get("audio")
+    audio, mime = None, ""
+    if upload:
+        mime = (upload.content_type or "").split(";")[0].strip().lower()
+        if mime not in ai_draft.AUDIO_MIMES:
+            return Response({"detail": "Formato de audio no soportado. Probá dictar de nuevo o escribí la rutina."},
+                            status=400)
+        if upload.size > ai_draft.AUDIO_MAX_BYTES:
+            return Response({"detail": "La grabación es demasiado larga. Dividila en partes (máx. 4 minutos)."},
+                            status=400)
+        audio = upload.read()
+        if len(audio) < 1000:
+            return Response({"detail": "La grabación quedó vacía. Probá de nuevo hablando cerca del micrófono."},
+                            status=400)
+    elif len(text) < 10:
         return Response({"detail": "Dictá o escribí la rutina con un poco más de detalle."}, status=400)
     if len(text) > 3000:
         return Response({"detail": "El dictado es demasiado largo (máx. 3000 caracteres). Dividilo en partes."},
@@ -244,11 +262,14 @@ def routine_ai_draft(request):
     exercises = list(exercise_library())
     req = AIRequest(user=request.user, kind=AIRequest.Kind.ROUTINE, input_text=text)
     try:
-        ai, meta = ai_draft.generate(text, exercises)
+        ai, meta = ai_draft.generate(text, exercises, audio=audio, mime=mime)
     except ai_draft.GeminiError as e:
-        req.status, req.error = AIRequest.Status.ERROR, str(e)[:300]
+        req.status, req.error = AIRequest.Status.ERROR, (e.detail or str(e))[:300]
         req.save()
         return Response({"detail": str(e)}, status=502)
+    transcript = str(ai.get("transcript") or "").strip()[:3000]
+    if audio:
+        req.input_text = ("[audio] " + transcript + (f" | aclaración: {text}" if text else ""))[:3000]
 
     from apps.tenants.ai_billing import record_usage
     record_usage(getattr(request, "tenant", None), meta["tokens_in"], meta["tokens_out"])
@@ -260,7 +281,7 @@ def routine_ai_draft(request):
         req.save()
         return Response({"detail": "No pudimos armar una rutina con ese dictado. Nombrá los ejercicios con sus "
                                    "series y repeticiones, por ejemplo: «Día A: sentadilla 4 de 8, prensa 3 de 12».",
-                         "ai": trainer_ai_status(request)}, status=422)
+                         "transcript": transcript, "ai": trainer_ai_status(request)}, status=422)
     req.save()
     return Response({"draft": draft, "demo": meta.get("demo", False), "ai": trainer_ai_status(request)})
 

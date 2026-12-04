@@ -204,7 +204,7 @@ def analyze(request):
     try:
         ai, meta = gemini.analyze(image=image, text=text, hint=hint)
     except gemini.GeminiError as e:
-        req.status, req.error = AIRequest.Status.ERROR, str(e)[:300]
+        req.status, req.error = AIRequest.Status.ERROR, (e.detail or str(e))[:300]
         req.save()
         return Response({"detail": str(e)}, status=502)
 

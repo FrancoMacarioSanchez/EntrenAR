@@ -14,7 +14,25 @@ log = logging.getLogger(__name__)
 
 
 class GeminiError(Exception):
-    """Error al consultar la IA. El mensaje es apto para mostrar al usuario."""
+    """Error al consultar la IA. El mensaje es apto para mostrar al usuario; detail guarda la causa técnica."""
+
+    def __init__(self, message, detail=""):
+        super().__init__(message)
+        self.detail = detail or message
+
+
+def _detail(e):
+    """Resumen técnico de un error de Gemini para guardar en AIRequest.error (no se muestra al usuario)."""
+    if e is None:
+        return ""
+    code = getattr(e, "code", None)
+    return (f"{code}: " if code else f"{type(e).__name__}: ") + " ".join(str(e).split())[:250]
+
+
+def _schema_rejected(e):
+    """True si el pedido pudo fallar por el JSON Schema de salida: Gemini responde 400 y a veces solo dice
+    "invalid argument" sin nombrar el esquema. Reintentar sin esquema cuesta una llamada y descarta esa causa."""
+    return getattr(e, "code", None) == 400
 
 
 _NUM = {"type": "number", "minimum": 0}
@@ -137,6 +155,7 @@ def call(parts, system, schema, *, max_output_tokens=4096, messages=None):
         response_json_schema=schema,
         max_output_tokens=max_output_tokens,
     )
+    schemaless = False  # True si se reintentó sin JSON Schema porque Gemini lo rechazó
     if hasattr(types, "AutomaticFunctionCallingConfig"):  # no usamos herramientas: apaga AFC
         config.automatic_function_calling = types.AutomaticFunctionCallingConfig(disable=True)
     if settings.GEMINI_THINKING_LEVEL:
@@ -146,7 +165,9 @@ def call(parts, system, schema, *, max_output_tokens=4096, messages=None):
     models = [settings.GEMINI_MODEL] + ([settings.GEMINI_FALLBACK_MODEL] if settings.GEMINI_FALLBACK_MODEL else [])
     t0 = time.monotonic()
     resp, used_model, last_error = None, None, None
-    for attempt, model in enumerate(models if len(models) > 1 else models * 2):
+    attempts = list(models if len(models) > 1 else models * 2)
+    while attempts:
+        model = attempts.pop(0)
         try:
             resp = _get_client().models.generate_content(model=model, contents=parts, config=config)
             used_model = model
@@ -157,7 +178,15 @@ def call(parts, system, schema, *, max_output_tokens=4096, messages=None):
             log.warning("Gemini (%s) respondió error %s tras %.1fs: %s", model, code, time.monotonic() - t0, e)
             if code == 400 and settings.GEMINI_THINKING_LEVEL and "thinking" in str(e).lower():
                 raise GeminiError("La configuración de la IA no es válida para este modelo "
-                                  "(revisá GEMINI_THINKING_LEVEL).") from e
+                                  "(revisá GEMINI_THINKING_LEVEL).", _detail(e)) from e
+            if not schemaless and _schema_rejected(e):
+                # El modelo no acepta el esquema: se pide JSON libre (el prompt describe la estructura y quien
+                # llama normaliza la respuesta). Una sola vez, con el mismo modelo.
+                log.warning("Gemini rechazó el JSON Schema; reintento sin esquema.")
+                config.response_json_schema = None
+                schemaless = True
+                attempts.insert(0, model)
+                continue
             # Reintenta una vez solo si es un error transitorio y queda tiempo razonable.
             if code not in (500, 503, 504) or time.monotonic() - t0 > settings.GEMINI_TIMEOUT_S:
                 break
@@ -167,21 +196,33 @@ def call(parts, system, schema, *, max_output_tokens=4096, messages=None):
             break
     if resp is None:
         code = getattr(last_error, "code", None)
+        detail = _detail(last_error)
         if code == 429:
-            raise GeminiError("La IA está saturada en este momento. Probá de nuevo en un minuto.") from last_error
+            raise GeminiError("La IA está saturada en este momento. Probá de nuevo en un minuto.",
+                              detail) from last_error
+        if code in (401, 403):
+            raise GeminiError("La clave de la IA no es válida o no tiene permiso. Avisale al administrador.",
+                              detail) from last_error
+        if code == 404:
+            raise GeminiError("El modelo de IA configurado no existe (revisá GEMINI_MODEL).", detail) from last_error
         if code in (503, 504) or not isinstance(last_error, errors.APIError):
             raise GeminiError(messages.get("timeout") or "La IA tardó demasiado en responder. "
-                              "Probá de nuevo en un momento.") from last_error
+                              "Probá de nuevo en un momento.", detail) from last_error
         raise GeminiError(messages.get("failed") or "No se pudo completar el pedido a la IA. "
-                          "Probá de nuevo.") from last_error
+                          "Probá de nuevo.", detail) from last_error
     latency = int((time.monotonic() - t0) * 1000)
 
     try:
-        data = json.loads(resp.text or "")
+        data = _parse_json(resp.text)
     except (TypeError, ValueError) as e:
         log.warning("Gemini devolvió algo que no es JSON: %r", (resp.text or "")[:300])
+        finish = ""
+        try:
+            finish = str(resp.candidates[0].finish_reason)
+        except (AttributeError, IndexError, TypeError):
+            pass
         raise GeminiError(messages.get("bad_json") or "La IA devolvió una respuesta inválida. "
-                          "Probá de nuevo.") from e
+                          "Probá de nuevo.", f"bad_json {finish}: {(resp.text or '')[:200]}") from e
     usage = getattr(resp, "usage_metadata", None)
     meta = {
         "model": used_model,
@@ -192,6 +233,18 @@ def call(parts, system, schema, *, max_output_tokens=4096, messages=None):
         "demo": False,
     }
     return data, meta
+
+
+def _parse_json(text):
+    """JSON de la respuesta. Sin esquema, el modelo a veces lo envuelve en ```json … ```."""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1] if "\n" in t else ""
+        t = t.rsplit("```", 1)[0]
+    data = json.loads(t)
+    if not isinstance(data, dict):
+        raise ValueError("se esperaba un objeto JSON")
+    return data
 
 
 def demo_response(text=""):
